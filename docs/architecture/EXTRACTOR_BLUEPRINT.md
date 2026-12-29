@@ -2,9 +2,9 @@
 **File**: `docs/architecture/EXTRACTOR_BLUEPRINT.md`
 **Status**: `RATIFIED`
 **Sprint of origin**: #003
-**Last Audit Sprint**: #012
-**Last Audit Date**: 2026-09-16
-**Last Audit Commit SHA**: `016db68`
+**Last Audit Sprint**: #013
+**Last Audit Date**: 2026-12-29
+**Last Audit Commit SHA**: `006e4da`
 
 > **Stamp correction (Sprint 012):** this header still read `#008` /
 > `d30a1b5` while the body below already documented Sprint 011 content in
@@ -80,15 +80,16 @@ Data model (schema v6, #009):
   `body`, `kind`, `order` — every message, whatever medium it carried
 - **RunManifest** (`src/whatsapp_chat_extractor/manifest.py`, manifest schema
   v2, #008): `schema_version`, `started_at`, `finished_at`,
-  `chats_enumerated`, `enumeration`, `sweeps`, `counts`, `chats[]`. The
+  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_titles` (#013),
+  `counts`, `chats[]`. The
   manifest versions independently of `ChatExport`: it is at v2 while the
   export file is at v6
 - **ChatOutcome**: `chat_id`, `index`, `outcome`, `reason`, `completeness`,
   `message_count`, `file` — one per conversation the sweep found
 - **JournalHeader** (`src/whatsapp_chat_extractor/journal.py`, journal schema
   v1, #009): `record`, `schema_version`, `run_id`, `started_at`,
-  `chats_enumerated`, `enumeration`, `sweeps` — written once, the moment
-  enumeration returns. The journal versions independently of both
+  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_titles` (#013) —
+  written once per pass, the moment enumeration returns. The journal versions independently of both
   `ChatExport` and `RunManifest`: it is at v1
 
 ### Search-result selector order (#012)
@@ -105,16 +106,16 @@ open, requiring a manual open. Reordered to try `data-testid` before
 `role="row"`; regression test (`tests/test_open_first_result.py`) pins the
 order against the pre-fix defect.
 
-**Known gap, carried, not fixed here** (`cmd_export_all`'s exit code):
-`_export_one_ref` records `exported(...)` for any per-chat harvest that does
-not raise, regardless of `harvest["completeness"]`, and `_run_exit_code`
-(`commands.py:523-541`) reads only `enumeration`, `counts[OUTCOME_FAILED]`
-and the chat/enumerated count — never per-chat `completeness`. A run with a
-`truncated` conversation inside it can still exit `0`, unlike `export-one`'s
-own exit `3` for the identical condition on a single chat. The tally exists
-(`counts["truncated"]` in the manifest) but the exit code does not reflect
-it. Found by Sprint 012's Tester Agent while closing a coverage gap;
-`docs/active_state.json acknowledged_gaps.exit_code_ignores_per_chat_truncation`.
+### Run exit code (ADR-0008, #013)
+
+`commands._run_exit_code` returns `3` when the enumeration did not converge, or
+any conversation failed, was `truncated` or is missing from the manifest, or
+`duplicate_titles` is above 0. It closes the gap Sprint 012 recorded as
+`exit_code_ignores_per_chat_truncation`.
+
+A Playwright error on one conversation is recorded as `failed` while the chat
+pane is still in the page; otherwise it ends the run. Only the error's class is
+recorded, because its message quotes page HTML.
 
 ### Kind contract (ADR-0003, #005)
 
@@ -173,7 +174,7 @@ gate, and titles never entered the pseudonymous run journal either way.
 | `chat_id` | `chat_` + first 12 hex of `sha256(chat title)`. Stable across exports **while the title is unchanged** — see below |
 | filename | `<chat_id>_<stamp>.json` — a directory listing shows no name |
 | `title` | Removed in v3. The title is hashed in `build_export` and dropped |
-| `sender` | A role — `me`, `contact`, `unknown` — never a name |
+| `sender` | A role — `me`, `contact`, `unknown` — never a name. In a group the title is not compared with speaker labels (`ADR-0008` D5) |
 | `timestamp` | The bracketed part of `data-pre-plain-text`; the name after it is discarded in the same expression. A row without that attribute falls back to the meta clock, which carries no date |
 
 **The digest follows the title, so identity is not permanent (#007).** Two
@@ -421,9 +422,15 @@ states the sequence.
 steps over the conversations `journal.exported_chat_ids` already found
 `exported`; the chat list is enumerated again from scratch, never read back
 from the journal. A `failed` or `skipped` outcome does not count as done, so a
-resumed run retries it.
+resumed run retries it, and since #013 neither does a `truncated` one. An
+`exported` outcome is replaced only by another `exported` one.
 
-**`T-8` closed, Sprint 011: first header wins.** `journal.read_journal` used
+**A torn last line is mended before appending (#013).** `journal.mend_torn_tail`
+cuts an incomplete final record, or restores a missing newline, so a resumed run
+does not write onto the broken line. The chat index uses it too.
+
+**`T-8` closed, Sprint 011: the first header's `started_at` wins.** Since #013
+the other header fields come from the latest pass (`journal._merge_headers`). `journal.read_journal` used
 to set `header = record` on every `RECORD_HEADER` line with no guard, so a
 journal holding two or more `--resume` headers reconstructed `started_at`
 from the **last** resume rather than the run's true start — measured against
@@ -435,8 +442,8 @@ synthetic two-header journal, the exact shape that produced the defect.
 
 ### Corpus consolidation (#010)
 
-`wa-extract consolidate` joins every per-conversation `data/chat_*.json` an
-export run left into one `data/corpus_<source_run>.ndjson`. It opens no
+`wa-extract consolidate` joins the `data/chat_*.json` files one run manifest
+names (`ADR-0008` D4; every file when there is no manifest) into one `data/corpus_<source_run>.ndjson`. It opens no
 browser, the same posture as `recover`. Design rationale is
 `docs/sprints/010-backend-extractor/IMPLEMENTATION_PLAN.md` §Design (D1-D7);
 this section states the resulting contract, verified against
@@ -460,18 +467,20 @@ than by reading the docstring — the pre-fix code computed the count in
 
 | Abort | Condition | Exit code |
 | :--- | :--- | :--- |
-| Duplicate `chat_id` | Two input files under `--data-dir` carry the same `chat_id` | `2`, `ValueError` naming both files — never silently de-duplicated |
+| Unusable manifest | It has no `chats` list, or names a file that is not under `--data-dir` | `2`, `ValueError` naming the manifest |
+| Duplicate `chat_id` | Two input files carry the same `chat_id`, which needs a directory with no manifest | `2`, `ValueError` naming both files — never silently de-duplicated |
 | Wrong schema | An input file's `schema_version` is not `writers.SCHEMA_VERSION` (`6`) | `2`, `ValueError` naming the file and the schema found — a v5 file is rejected, never migrated |
 
 Implemented in `src/whatsapp_chat_extractor/consolidate.py`
-(`read_chat_files`, `resolve_source_run`, `build_header`, `write_corpus`);
+(`select_manifest`, `read_chat_files`, `resolve_source_run`, `build_header`, `write_corpus`);
 wired by `commands.cmd_consolidate` / `__main__._add_consolidate` (handler
 moved to `commands.py` #011).
 
 ## 5. Crosscutting Concepts
 
 - Selectors centralized in `session.py` / `export_one.py`; changes logged in `SPIKE_NOTES.md`.
-- Customer data and browser profile stay under `data/` (gitignored).
+- Customer data and browser profile stay under `data/` (gitignored). Files are
+  created `0600` and whole files are renamed into place (`writers.write_private_text`, #013).
 - Logging via stdlib `logging`; no secrets in logs.
 
 ## 6. Non-negotiable Constraints
@@ -498,6 +507,7 @@ moved to `commands.py` #011).
 - `docs/decisions/ADR-0005-enumeration-completeness.md`: `enumeration` states enumeration completeness in three values, replacing a boolean the pane could satisfy while the list moved underneath it (manifest schema v2)
 - `docs/decisions/ADR-0006-run-journal-and-resume.md`: append-only NDJSON run journal, `fsync`ed per line, enabling `--resume` and a browserless `recover` (journal schema v1)
 - `docs/decisions/ADR-0007-corpus-contract-v6.md`: message identity and a parsed timestamp beside the raw string, pinned locale with resolved timezone recorded, `passes_used`, `undated_messages` (schema v6)
+- `docs/decisions/ADR-0008-incomplete-runs-and-manifest-corpus.md`: what makes a run exit `3`, which files form a corpus, and senders in groups
 - Sprint #004 brought full history forward from P3: a corpus truncated by a
   scroll count does not serve the stated consumer
   (`docs/sprints/004-backend-extractor/IMPLEMENTATION_PLAN.md`)
