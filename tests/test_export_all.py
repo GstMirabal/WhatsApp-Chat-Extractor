@@ -15,6 +15,8 @@ import argparse
 from pathlib import Path
 
 import pytest
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 
 from whatsapp_chat_extractor import commands as cli
 from whatsapp_chat_extractor.manifest import (
@@ -289,3 +291,47 @@ def test_cmd_export_all_returns_zero_when_the_run_is_whole() -> None:
         "chats_enumerated": 3,
     }
     assert cli._run_exit_code(manifest) == 0
+
+
+class PageAfterAnError:
+    """What the page answers when asked for the chat pane after a failure."""
+
+    def __init__(self, answer: object) -> None:
+        self._answer = answer
+
+    def query_selector(self, selector: str) -> object:
+        if isinstance(self._answer, Exception):
+            raise self._answer
+        return self._answer
+
+
+def test_a_browser_timeout_on_one_chat_does_not_end_the_run(
+    three_chats: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sprint 013 F1: Playwright's errors are neither `LookupError` nor
+    `RuntimeError`, so one refused click ended a fifteen-hour run."""
+    def times_out(page: object, ref: dict, **kw: object) -> str:
+        if ref["chat_id"] == pseudonymous_chat_id("Beto"):
+            raise PlaywrightTimeout('resolved to <span title="Beto Real Name">')
+        return open_all(page, ref, **kw)
+
+    monkeypatch.setattr(cli, "open_chat_by_digest", times_out)
+    outcomes, _, _ = cli._export_every_chat(PageAfterAnError(object()), an_args())
+    assert [o["outcome"] for o in outcomes] == [
+        OUTCOME_EXPORTED, OUTCOME_FAILED, OUTCOME_EXPORTED
+    ]
+    assert outcomes[1]["reason"] == "browser error: TimeoutError"
+
+
+@pytest.mark.parametrize(
+    "answer", [None, PlaywrightError("Target closed")], ids=["logged out", "closed"]
+)
+def test_a_browser_error_with_the_session_gone_ends_the_run(
+    three_chats: list[str], monkeypatch: pytest.MonkeyPatch, answer: object
+) -> None:
+    def dies(page: object, ref: dict, **kw: object) -> str:
+        raise PlaywrightError("Target closed")
+
+    monkeypatch.setattr(cli, "open_chat_by_digest", dies)
+    with pytest.raises(PlaywrightError):
+        cli._export_every_chat(PageAfterAnError(answer), an_args())

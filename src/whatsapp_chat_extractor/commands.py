@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import NamedTuple, TextIO
 
 from whatsapp_chat_extractor.chat_list import (
+    CHAT_PANE_SELECTOR,
     ENUMERATION_CONVERGED,
     open_chat_by_digest,
     sweep_until_stable,
@@ -269,6 +270,27 @@ def _export_open_chat(page: object, title: str, args: argparse.Namespace) -> tup
     return harvest, write_chat_export(export, data_dir=args.data_dir)
 
 
+def _session_is_alive(page: object) -> bool:
+    """Whether the page still shows a chat list a next conversation can use.
+
+    Asked only after a browser error, to tell one conversation that failed from
+    a session that is gone: a closed browser cannot answer, and a logged-out
+    page answers without the pane.
+
+    Args:
+        page: The run's page, in whatever state the error left it.
+
+    Returns:
+        bool: True when the chat pane is in the page.
+    """
+    from playwright.sync_api import Error as PlaywrightError
+
+    try:
+        return page.query_selector(CHAT_PANE_SELECTOR) is not None  # type: ignore[attr-defined]
+    except PlaywrightError:
+        return False
+
+
 def _export_one_ref(
     page: object, ref: dict, args: argparse.Namespace, *, total: int
 ) -> tuple:
@@ -276,7 +298,8 @@ def _export_one_ref(
 
     A failure is returned as an outcome rather than raised, because a run of
     hundreds must not end on the third (`§D3`); the caller decides what to do
-    with it.
+    with it. A browser error is such a failure only while the session is alive
+    (Sprint 013 F1); otherwise every later attempt would fail the same way.
 
     Args:
         page: Ready WhatsApp Web page showing the chat list.
@@ -288,13 +311,27 @@ def _export_one_ref(
         tuple: The outcome to record, and the conversation's title — ``""``
             when it failed, so no real name is carried out of an attempt that
             wrote no file.
+
+    Raises:
+        playwright.sync_api.Error: If the browser failed and the session went
+            with it.
     """
+    from playwright.sync_api import Error as PlaywrightError
+
     try:
         title = open_chat_by_digest(page, ref, total=total, settle_ms=args.settle_ms)
         harvest, path = _export_open_chat(page, title, args)
     except (LookupError, RuntimeError) as exc:
         logger.warning("Chat %s failed: %s", ref["chat_id"], exc)
         return failed(ref["chat_id"], index=ref["index"], reason=str(exc)), ""
+    except PlaywrightError as exc:
+        if not _session_is_alive(page):
+            raise
+        # The class and never the message: Playwright quotes the page's HTML in
+        # it, and the chat list's HTML is people's names (`ADR-0001`).
+        reason = f"browser error: {type(exc).__name__}"
+        logger.warning("Chat %s failed: %s", ref["chat_id"], reason)
+        return failed(ref["chat_id"], index=ref["index"], reason=reason), ""
     return exported(
         ref["chat_id"], index=ref["index"],
         completeness=harvest["completeness"],
