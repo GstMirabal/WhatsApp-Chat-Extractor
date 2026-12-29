@@ -28,9 +28,10 @@ over a corpus with a hole in it, and one in which it could not build a corpus.
 | D3 | The journal header records the `chat_id` of each shared title and the manifest their number, `duplicate_titles`, which makes the run exit `3` | It is a lower bound. Two namesakes that never share a rendered window are not seen. The remedy is renaming a contact and resuming with `--renamed`: both conversations are then exported again. The flag is the operator's word: given without a rename, it can hide a namesake |
 | D4 | `consolidate` reads the files one run manifest names: `--from-manifest`, or the newest | After a `--limit 3` run the default corpus holds 3 conversations. Files from `export-one` are in no manifest |
 | D5 | In a group, a speaker label is never compared with the title. The bubble tail or the sent check decides, else `unknown` | More `unknown` in groups. Files already written keep the wrong `me` until re-exported |
+| D6 | The journal header lists the `chat_id` of every conversation its pass found, and `recover` names the ones never reached | A journal from before Sprint 013 has only their number, so an outcome for a chat that left the list can still hide one. A failed or truncated chat that later leaves the list keeps the run at `3` |
 
-`duplicate_titles` in the manifest (v2) and `duplicate_chat_ids` and `renamed` in the
-journal (v1) are additive: a file written earlier has no such key, and readers take its
+`duplicate_titles` in the manifest (v2) and `duplicate_chat_ids`, `renamed` and
+`enumerated_chat_ids` in the journal (v1) are additive: a file written earlier has no such key, and readers take its
 absence as none.
 
 ## 3. Alternatives rejected
