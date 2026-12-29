@@ -123,7 +123,8 @@ def _manifest_chat_paths(manifest: Path, data_dir: Path) -> list[Path]:
     """
     record = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(record, dict) or not isinstance(record.get("chats"), list):
-        raise ValueError(f"{manifest.name} has no chats list")
+        # ValueError, not TypeError: `cmd_consolidate` turns it into exit 2.
+        raise ValueError(f"{manifest.name} has no chats list")  # noqa: TRY004
     paths = [
         data_dir / Path(chat["file"]).name
         for chat in record["chats"]
