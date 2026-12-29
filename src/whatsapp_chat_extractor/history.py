@@ -198,11 +198,8 @@ class MessageAccumulator:
         Returns:
             list[MessageRecord]: Messages in conversation order.
         """
-        records: list[MessageRecord] = []
-        for block in reversed(self._blocks):
-            for row in block:
-                records.append(self._as_record(row, len(records), locale))
-        return records
+        rows = [row for block in reversed(self._blocks) for row in block]
+        return [self._as_record(row, order, locale) for order, row in enumerate(rows)]
 
     @staticmethod
     def _as_record(row: HarvestedRow, order: int, locale: str) -> MessageRecord:
