@@ -57,7 +57,8 @@ DEFAULT_SETTLE_MS = 1_200
 QUIET_PASSES_TO_STOP = 3
 BOTTOM_TOLERANCE_PX = 1
 # How many scroll-and-look attempts a single conversation gets before it is
-# reported missing. The hint is usually exact; three covers a list that shifted.
+# reported missing: the hint, the head of the list, then below the hint
+# (:func:`seek_target`).
 DEFAULT_SEEK_ATTEMPTS = 3
 
 # A single sweep loses conversations when the list reorders under it (882 of 899
@@ -235,6 +236,30 @@ def seek_scroll_top(index: int, *, total: int, metrics: dict[str, int]) -> int:
     row_height = metrics["scroll_height"] / total
     centred = index * row_height - metrics["client_height"] / 2
     return max(0, int(centred))
+
+
+def seek_target(
+    attempt: int, index: int, *, total: int, metrics: dict[str, int]
+) -> int:
+    """Where the given attempt should look for a conversation.
+
+    A list only moves one way: a conversation that receives a message jumps to
+    the head and pushes the others down. So after the hint itself comes the
+    head, and then the windows below the hint.
+
+    Args:
+        attempt: Zero-based attempt number.
+        index: Position of the conversation when it was enumerated.
+        total: How many conversations the sweep found.
+        metrics: A reading from :func:`pane_metrics`.
+
+    Returns:
+        int: The ``scrollTop`` to try.
+    """
+    if attempt == 1:
+        return 0
+    hint = seek_scroll_top(index, total=total, metrics=metrics)
+    return hint + max(0, attempt - 1) * metrics["client_height"]
 
 
 def sweep_chat_list(
@@ -438,8 +463,8 @@ def open_chat_by_digest(
     from whatsapp_chat_extractor.export_one import read_open_chat_title
 
     for attempt in range(attempts):
-        target = seek_scroll_top(
-            ref["index"] + attempt, total=total, metrics=pane_metrics(page)
+        target = seek_target(
+            attempt, ref["index"], total=total, metrics=pane_metrics(page)
         )
         scroll_pane_to(page, target, settle_ms=settle_ms)
         match = find_row(page.query_selector_all(CHAT_ROW_SELECTOR), ref["chat_id"])
