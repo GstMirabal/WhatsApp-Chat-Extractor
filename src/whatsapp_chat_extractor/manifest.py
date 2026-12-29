@@ -53,6 +53,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TextIO, TypedDict
 
+from whatsapp_chat_extractor.journal import mend_torn_tail
 from whatsapp_chat_extractor.writers import (
     DEFAULT_DATA_DIR,
     ensure_private_dir,
@@ -395,18 +396,16 @@ def open_chat_index_journal(run_id: str, data_dir: Path | None = None) -> TextIO
         "Chat index at %s will hold real conversation names as they are "
         "discovered. Delete it when the mapping is no longer needed.", path,
     )
+    mend_torn_tail(path)
     return open(path, "a", encoding="utf-8", opener=private_opener)
 
 
 def _append_index_record(handle: TextIO, payload: dict[str, Any]) -> None:
     """Write one JSON record as a line and force it to disk.
 
-    Replicates :func:`journal._append_record` rather than importing it: the
-    two modules already carry a type-only reference to each other
-    (`journal.JournalHeader` under `TYPE_CHECKING` here, `manifest.ChatOutcome`
-    the same way there), and reaching into another module's private helper at
-    runtime would turn that into a real import cycle for no benefit — the
-    write+flush+fsync sequence is three lines to repeat.
+    Replicates :func:`journal._append_record` rather than importing it: that
+    helper is private to its module, and the write+flush+fsync sequence is three
+    lines to repeat.
 
     Args:
         handle: Chat index handle from :func:`open_chat_index_journal`.

@@ -79,6 +79,43 @@ def journal_path(run_id: str, data_dir: Path | None = None) -> Path:
     return root / f"run_journal_{run_id}.ndjson"
 
 
+def mend_torn_tail(path: Path) -> None:
+    """Make an interrupted NDJSON file safe to append to.
+
+    A crash mid-write leaves a last line with no newline, and the next append
+    would land on that same line: one broken record in the *middle* of the file,
+    which :func:`read_journal` rightly refuses. The torn bytes are cut, because
+    the record they belonged to was never complete; a last line that is whole
+    and only lost its newline gets the newline back.
+
+    Args:
+        path: File about to be opened for appending. May not exist.
+
+    Raises:
+        OSError: If the file cannot be read or shortened.
+    """
+    if not path.is_file():
+        return
+    content = path.read_bytes()
+    if not content or content.endswith(b"\n"):
+        return
+    keep = content.rfind(b"\n") + 1
+    whole = _decode_line(content[keep:]) is not None
+    with path.open("r+b") as handle:
+        if whole:
+            handle.seek(0, os.SEEK_END)
+            handle.write(b"\n")
+        else:
+            handle.truncate(keep)
+        handle.flush()
+        os.fsync(handle.fileno())
+    logger.warning(
+        "%s: the last write was interrupted; %s", path,
+        "restored its line ending" if whole
+        else f"dropped {len(content) - keep} byte(s) of an incomplete record",
+    )
+
+
 def open_journal(run_id: str, data_dir: Path | None = None) -> TextIO:
     """Open the run's journal for appending, creating the directory if needed.
 
@@ -98,6 +135,7 @@ def open_journal(run_id: str, data_dir: Path | None = None) -> TextIO:
     root = data_dir or DEFAULT_DATA_DIR
     ensure_private_dir(root)
     path = journal_path(run_id, data_dir)
+    mend_torn_tail(path)
     logger.info("Journal at %s", path)
     return open(path, "a", encoding="utf-8", opener=private_opener)
 

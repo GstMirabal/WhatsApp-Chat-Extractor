@@ -484,3 +484,14 @@ def test_a_fully_reached_journal_reconstructs_no_skips(tmp_path: Path) -> None:
 
     assert manifest["counts"][OUTCOME_SKIPPED] == 0
     assert len(manifest["chats"]) == 2
+
+
+def test_a_torn_index_can_be_resumed_and_read_back(tmp_path: Path) -> None:
+    """Sprint 013 F2: the index has the journal's append discipline, so it had
+    the journal's defect too."""
+    an_index(tmp_path, [(ANA, "Ana")])
+    path = chat_index_path(RUN_ID, data_dir=tmp_path)
+    with path.open("ab") as handle:
+        handle.write(b'{"chat_id": "chat_tor')
+    an_index(tmp_path, [(BETO, "Beto")])
+    assert [e["chat_id"] for e in read_index_lines(path)] == [ANA, BETO]

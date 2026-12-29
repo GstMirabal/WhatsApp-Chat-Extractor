@@ -248,3 +248,39 @@ def test_the_journal_carries_no_conversation_title(tmp_path: Path) -> None:
     assert "Ana" not in path.read_text(encoding="utf-8")
     for outcome in read_journal(path)[1]:
         assert "title" not in outcome
+
+
+@pytest.mark.parametrize(
+    ("tail", "kept"),
+    [
+        (b'{"record": "outcome", "chat_id": "chat_dd', 0),
+        ("{\"record\": \"outcome\", \"reason\": \"caf\u00e9".encode()[:-1], 0),
+        (json.dumps({"record": "outcome", **failed("chat_ddd", index=3, reason="x")})
+         .encode(), 1),
+    ],
+    ids=["cut mid-json", "cut mid-character", "only the newline is missing"],
+)
+def test_a_torn_journal_can_be_resumed_and_read_back(
+    tmp_path: Path, tail: bytes, kept: int
+) -> None:
+    """Sprint 013 F2: `--resume` appended to the torn line, so the journal the
+    crash had left readable stopped being readable once the run was resumed.
+    """
+    path = a_journal(tmp_path, three_outcomes())
+    with path.open("ab") as handle:
+        handle.write(tail)
+
+    with open_journal(RUN_ID, data_dir=tmp_path) as resumed:
+        append_outcome(resumed, failed("chat_eee", index=4, reason="y"))
+
+    _, outcomes = read_journal(path)
+    assert [o["chat_id"] for o in outcomes] == [
+        "chat_aaa", "chat_bbb", "chat_ccc", *["chat_ddd"] * kept, "chat_eee",
+    ]
+
+
+def test_opening_an_intact_journal_changes_no_byte(tmp_path: Path) -> None:
+    path = a_journal(tmp_path, three_outcomes())
+    before = path.read_bytes()
+    open_journal(RUN_ID, data_dir=tmp_path).close()
+    assert path.read_bytes() == before
