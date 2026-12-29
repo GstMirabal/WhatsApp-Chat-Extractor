@@ -11,9 +11,9 @@ write. A `fix(` commit also carries its paired test (`agents.md §2`).
 | 2 | `docs/sprints/003-backend-extractor/SPRINT_LOG.md` | modify | low | `doc_orchestrator` | opus | medium | pending |
 | 3 | `docs/sprints/004-backend-extractor/IMPLEMENTATION_PLAN.md` | modify | low | `doc_orchestrator` | opus | medium | pending |
 | 4 | `docs/PLATFORM_HARDENING.md` | modify | low | `doc_orchestrator` | opus | medium | pending |
-| 5 | `.agents` | modify | low | `devops_agent` | opus | medium | pending |
-| 6 | `.claude/settings.json` | modify | low | `devops_agent` | opus | medium | pending |
-| 7 | `.mcp.json` | modify | low | `devops_agent` | opus | medium | pending |
+| 5 | `.agents` | modify | low | `implementer_agent` | opus | medium | pending |
+| 6 | `.claude/settings.json` | modify | low | `implementer_agent` | opus | medium | pending |
+| 7 | `.mcp.json` | modify | low | `implementer_agent` | opus | medium | pending |
 | 8 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | opus | medium | pending |
 | 9 | `docs/roadmaps/docs/extractor/002-delivery-program.md` | modify | low | `doc_orchestrator` | opus | medium | pending |
 | 10 | `.gitignore` | modify | low | `implementer_agent` | opus | medium | pending |

@@ -10,9 +10,9 @@ row; the gates in Phase 7 run as separate subagents. No agent is created.
 | 2 | `docs/sprints/003-backend-extractor/SPRINT_LOG.md` | `doc_orchestrator` |
 | 3 | `docs/sprints/004-backend-extractor/IMPLEMENTATION_PLAN.md` | `doc_orchestrator` |
 | 4 | `docs/PLATFORM_HARDENING.md` | `doc_orchestrator` |
-| 5 | `.agents` | `devops_agent` |
-| 6 | `.claude/settings.json` | `devops_agent` |
-| 7 | `.mcp.json` | `devops_agent` |
+| 5 | `.agents` | `implementer_agent` |
+| 6 | `.claude/settings.json` | `implementer_agent` |
+| 7 | `.mcp.json` | `implementer_agent` |
 | 8 | `CHANGELOG.md` | `doc_orchestrator` |
 | 9 | `docs/roadmaps/docs/extractor/002-delivery-program.md` | `doc_orchestrator` |
 | 10 | `.gitignore` | `implementer_agent` |
