@@ -101,6 +101,22 @@ EXIT_INCONCLUSIVE = 3
 QUIET_PASSES_TO_STOP = 3
 
 
+def _yields_a_title(row: ElementHandle, selector: str) -> bool:
+    """Whether ``selector`` finds a non-empty title on ``row``.
+
+    Args:
+        row: One chat-list row.
+        selector: One entry of ``TITLE_SELECTORS``.
+
+    Returns:
+        bool: True when the matched node carries text. The text is discarded.
+    """
+    node = row.query_selector(selector)
+    if node is None:
+        return False
+    return bool((node.get_attribute("title") or node.inner_text() or "").strip())
+
+
 def _working_title_selector(rows: list[ElementHandle]) -> str:
     """Which of ``TITLE_SELECTORS`` actually yields a title on these rows.
 
@@ -113,12 +129,8 @@ def _working_title_selector(rows: list[ElementHandle]) -> str:
         str: The first selector that matched on any row, or ``"none"``.
     """
     for selector in TITLE_SELECTORS:
-        for row in rows:
-            node = row.query_selector(selector)
-            if node is None:
-                continue
-            if ((node.get_attribute("title") or node.inner_text() or "").strip()):
-                return selector
+        if any(_yields_a_title(row, selector) for row in rows):
+            return selector
     return "none"
 
 
