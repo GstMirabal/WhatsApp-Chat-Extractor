@@ -174,7 +174,7 @@ with its reason and the run continues; only losing the WhatsApp session aborts.
 The command exits `0` only when the run is whole. It exits `3` when the chat list
 was not fully read, a conversation failed or was `truncated`, or two
 conversations share a title (`duplicate_titles`): `chat_id` follows the title, so
-only one of them is exported until you rename a contact.
+only one of them is exported until you rename a contact and resume the run.
 
 The manifest carries **no names**:
 
