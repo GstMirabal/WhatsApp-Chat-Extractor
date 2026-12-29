@@ -34,10 +34,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - `--resume` with `--limit` no longer marks an exported chat as skipped (`fdfd3db`).
 - Group members' messages are no longer attributed to the operator (`eaee800`).
 - Conversations sharing a title are reported (`485929d`, `950355d`), and both are
-  exported once one is renamed and the run resumed (`b98918b`).
-- A truncated retry never replaces a longer export (`b09f768`).
+  exported once one is renamed and the run resumed with the new `--renamed`
+  option (`b98918b`, `eb24f1d`).
+- A retry never replaces an export that holds more messages (`b09f768`, `a110709`).
 - `consolidate` refuses a missing manifest without a traceback and warns when the
-  run was incomplete (`aadf4ac`).
+  run was incomplete (`aadf4ac`, `55f72a4`).
 - A conversation that moved in the list is looked for at its head (`ac9ff17`).
 
 ### Security
@@ -48,7 +49,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - New files under `data/` are readable only by their owner, and exports are
   renamed into place so a crash leaves no partial file (`731c9e0`). `login` creates `data/`
   and the browser profile owner-only too (`1b74ee8`).
-- A lost browser is reported without the page content Playwright quotes (`597c929`).
+- A lost browser is reported without the page content Playwright quotes (`597c929`,
+  `97ec822`).
 
 ## [0.11.0] - 2026-09-16
 
