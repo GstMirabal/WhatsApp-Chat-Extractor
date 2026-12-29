@@ -52,18 +52,14 @@ Exit codes to check (`README.md` § Usage / `commands.py::_run_exit_code`):
 
 | Exit | Meaning | What to do |
 | :--- | :--- | :--- |
-| `0` | Enumeration converged, nothing failed, every enumerated conversation has a journal line | Nothing — the run is whole |
-| `3` | Enumeration didn't converge, at least one chat failed, or fewer chats landed than were enumerated | Resume it (below) |
+| `0` | Enumeration converged, nothing failed or was truncated, no two chats share a title | Nothing — the run is whole |
+| `3` | Enumeration didn't converge, a chat failed or was `truncated`, fewer chats landed than were enumerated, or `duplicate_titles` is above 0 | Resume it (below). For `duplicate_titles`, rename a contact first |
 | *process killed / crashed, no exit at all* | Something ended the run outright (e.g. a lost WhatsApp session) | Resume it (below) — the journal already has everything the run got to before it died |
 
-**Exit `0` does not mean every chat's own harvest reached its end.**
-`_run_exit_code` checks enumeration convergence, whether any chat raised an
-exception, and whether every enumerated chat has a journal line — it does
-not read a chat's own `completeness`. A conversation whose harvest was
-individually `truncated` (its panel never resolved within `--max-passes` or
-the deadline) still counts as `exported`, not `failed`, so the run can exit
-`0` with one or more truncated conversations inside it. Check the printed
-manifest's `counts["truncated"]` if that distinction matters to you.
+**If every chat is `truncated` with `stopped_reason: "no_messages"`**, resuming
+will not help: WhatsApp Web changed its page and `MESSAGE_ROW_SELECTORS` in
+`export_one.py` needs updating. A single such chat is probably just empty, and
+will keep its run at `3` (`docs/decisions/ADR-0008-incomplete-runs-and-manifest-corpus.md`).
 
 ## Recovering a run that didn't finish
 
@@ -87,7 +83,7 @@ and useful right after a crash before deciding whether to resume.
 
 The chat list is enumerated again from scratch (never trusted from the
 journal); every conversation the journal already marks `exported` is
-stepped over. Safe to run this repeatedly — a `--resume` on an already-`0`
+stepped over, except the `truncated` ones, which are retried. Safe to run this repeatedly — a `--resume` on an already-`0`
 run just re-confirms nothing is left to do.
 
 ## Wiring it into `launchd`
@@ -138,5 +134,5 @@ retry/alerting layer (see `docs/sprints/012-backend-extractor/IMPLEMENTATION_PLA
 .venv/bin/wa-extract consolidate
 ```
 
-Joins every per-conversation `data/chat_*.json` into one NDJSON corpus for
-the downstream reader — see `README.md` § Building one corpus.
+Joins the files of the newest run into one NDJSON corpus, so daily runs do not
+collide; `--from-manifest` picks another run. For the downstream reader — see `README.md` § Building one corpus.
