@@ -553,3 +553,18 @@ def test_the_classifier_never_reports_converged_without_the_foot() -> None:
     assert classify_enumeration(reached_bottom=True, stable_sweeps=2) == (
         ENUMERATION_CONVERGED
     )
+
+
+# --- namesakes (Sprint 013 F9) ----------------------------------------------
+
+
+def test_two_conversations_with_one_title_are_reported() -> None:
+    """They share a digest, so one of them is never exported; nothing said so."""
+    result = sweep_until_stable(FakePane(["Ana", "Ana", "Luis"]), settle_ms=0)
+    assert len(result["refs"]) == 2
+    assert result["duplicate_titles"] == 1
+
+
+def test_a_list_that_reorders_reports_no_false_namesake() -> None:
+    pane = ReorderingPane(titles(60), window=8, every=2)
+    assert sweep_until_stable(pane, settle_ms=0)["duplicate_titles"] == 0

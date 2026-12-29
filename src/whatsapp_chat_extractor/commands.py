@@ -362,6 +362,7 @@ def _record_header(journal: RunJournal | None, enumerated: dict) -> None:
         chats_enumerated=len(enumerated["refs"]),
         enumeration=enumerated["enumeration"],
         sweeps=enumerated["sweeps"],
+        duplicate_titles=enumerated.get("duplicate_titles", 0),
     )
 
 
@@ -589,7 +590,8 @@ def _run_exit_code(manifest: dict) -> int:
 
     Returns:
         int: ``0`` only when the enumeration converged, nothing failed, no
-            conversation was cut short (`ADR-0008`), and every enumerated conversation has an entry. ``3`` otherwise — a run
+            conversation was cut short or hidden behind a namesake
+            (`ADR-0008`), and every enumerated conversation has an entry. ``3`` otherwise — a run
             that recorded fewer conversations than it enumerated stopped early,
             and reporting success for it is what the journal exists to prevent.
     """
@@ -598,6 +600,8 @@ def _run_exit_code(manifest: dict) -> int:
     if manifest["counts"][OUTCOME_FAILED]:
         return EXIT_INCOMPLETE
     if manifest["counts"].get(COMPLETENESS_TRUNCATED):
+        return EXIT_INCOMPLETE
+    if manifest.get("duplicate_titles"):
         return EXIT_INCOMPLETE
     if len(manifest["chats"]) < manifest["chats_enumerated"]:
         return EXIT_INCOMPLETE
@@ -610,6 +614,12 @@ def _warn_on_partial_enumeration(enumerated: dict) -> None:
     Args:
         enumerated: The `sweep_until_stable` result.
     """
+    if enumerated.get("duplicate_titles"):
+        logger.error(
+            "%s title(s) belong to more than one conversation, and only one of "
+            "each was exported. Rename the contacts so every title is unique, "
+            "then run again.", enumerated["duplicate_titles"],
+        )
     if enumerated["enumeration"] == ENUMERATION_CONVERGED:
         return
     logger.error(

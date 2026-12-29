@@ -274,3 +274,18 @@ def test_a_limit_does_not_record_an_exported_chat_as_skipped(
     skipped_ids = [r["chat_id"] for r in lines if r.get("outcome") == "skipped"]
     assert skipped_ids == [pseudonymous_chat_id("Caro")]
     assert the_manifest(tmp_path)["counts"]["exported"] == 2
+
+
+def test_a_shared_title_reaches_the_manifest_and_the_exit_code(
+    tmp_path: Path, browserless_run: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sprint 013 F9, through the journal the manifest is rebuilt from."""
+    monkeypatch.setattr(
+        cli, "sweep_until_stable",
+        lambda page, **kw: {
+            "refs": refs_for(TITLES), "enumeration": "converged", "sweeps": 3,
+            "duplicate_titles": 1,
+        },
+    )
+    assert cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path)) == 3
+    assert the_manifest(tmp_path)["duplicate_titles"] == 1

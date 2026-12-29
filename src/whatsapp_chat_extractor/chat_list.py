@@ -26,6 +26,7 @@ which hashes and drops them. This module stores no title.
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from typing import TYPE_CHECKING, TypedDict
 
 from whatsapp_chat_extractor.writers import pseudonymous_chat_id
@@ -95,11 +96,17 @@ class EnumerationResult(TypedDict):
     `enumeration` is one of `converged`, `unconverged` or `truncated`
     (`ADR-0005`). It is never a boolean, because the boolean it replaces
     reported `true` for a run that had lost 43 of 899 conversations.
+
+    `duplicate_titles` counts titles that two rows of one window carried at
+    once. The digest follows the title, so those conversations are one `refs`
+    entry and all but one of them will not be exported. It is a lower bound: two
+    namesakes that never share a window are not seen (`ADR-0008`).
     """
 
     refs: list[ChatRef]
     enumeration: str
     sweeps: int
+    duplicate_titles: int
 
 
 def row_title(row: object) -> str:
@@ -316,6 +323,7 @@ def _accumulate_one_sweep(
     *,
     max_passes: int,
     settle_ms: int,
+    duplicated: set[str],
 ) -> tuple[bool, int]:
     """Sweep once from the head and merge what it found into ``seen``.
 
@@ -325,6 +333,7 @@ def _accumulate_one_sweep(
             place, so the union survives across sweeps.
         max_passes: Hard cap on scroll passes within this sweep.
         settle_ms: Wait after each scroll.
+        duplicated: Digests that two rows of one window shared. Mutated in place.
 
     Returns:
         tuple[bool, int]: Whether the pane foot was reached, and how many
@@ -333,6 +342,9 @@ def _accumulate_one_sweep(
     scroll_pane_to(page, 0, settle_ms=settle_ms)
     found = sweep_chat_list(page, max_passes=max_passes, settle_ms=settle_ms)
     reached_bottom = sweep_reached_bottom(page)
+    # `sweep_chat_list` adds a digest twice only when one window held it twice.
+    counts = Counter(ref["chat_id"] for ref in found)
+    duplicated.update(chat_id for chat_id, count in counts.items() if count > 1)
     added = [ref["chat_id"] for ref in found if ref["chat_id"] not in seen]
     seen.update(dict.fromkeys(added))
     return reached_bottom, len(added)
@@ -364,12 +376,14 @@ def sweep_until_stable(
             how many sweeps were performed.
     """
     seen: dict[str, None] = {}
+    duplicated: set[str] = set()
     stable_sweeps = 0
     sweeps = 0
     reached_bottom = False
     for _ in range(max(1, max_sweeps)):
         reached_bottom, added = _accumulate_one_sweep(
-            page, seen, max_passes=max_passes, settle_ms=settle_ms
+            page, seen, max_passes=max_passes, settle_ms=settle_ms,
+            duplicated=duplicated,
         )
         sweeps += 1
         stable_sweeps = stable_sweeps + 1 if not added else 0
@@ -384,7 +398,10 @@ def sweep_until_stable(
     refs: list[ChatRef] = [
         {"chat_id": chat_id, "index": index} for index, chat_id in enumerate(seen)
     ]
-    return {"refs": refs, "enumeration": verdict, "sweeps": sweeps}
+    return {
+        "refs": refs, "enumeration": verdict, "sweeps": sweeps,
+        "duplicate_titles": len(duplicated),
+    }
 
 
 def open_chat_by_digest(

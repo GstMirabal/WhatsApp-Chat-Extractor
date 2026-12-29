@@ -63,6 +63,7 @@ class JournalHeader(TypedDict):
     chats_enumerated: int
     enumeration: str
     sweeps: int
+    duplicate_titles: int
 
 
 def journal_path(run_id: str, data_dir: Path | None = None) -> Path:
@@ -164,6 +165,7 @@ def write_header(
     chats_enumerated: int,
     enumeration: str,
     sweeps: int,
+    duplicate_titles: int = 0,
 ) -> None:
     """Record what the enumeration found, before the first conversation opens.
 
@@ -180,6 +182,7 @@ def write_header(
         enumeration: `ADR-0005`'s verdict — `converged`, `unconverged` or
             `truncated`.
         sweeps: How many full sweeps ran.
+        duplicate_titles: Titles two conversations were seen to share.
 
     Raises:
         OSError: If the write or the sync fails.
@@ -192,6 +195,7 @@ def write_header(
         "chats_enumerated": chats_enumerated,
         "enumeration": enumeration,
         "sweeps": sweeps,
+        "duplicate_titles": duplicate_titles,
     }
     _append_record(handle, dict(header))
 

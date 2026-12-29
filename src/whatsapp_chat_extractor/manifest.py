@@ -97,6 +97,7 @@ class RunManifest(TypedDict):
     chats_enumerated: int
     enumeration: str
     sweeps: int
+    duplicate_titles: int
     counts: dict[str, int]
     chats: list[ChatOutcome]
 
@@ -197,6 +198,7 @@ def build_manifest(
     chats_enumerated: int,
     enumeration: str,
     sweeps: int,
+    duplicate_titles: int = 0,
 ) -> RunManifest:
     """Assemble the run record.
 
@@ -210,6 +212,8 @@ def build_manifest(
             reached while the list moved underneath the sweep.
         sweeps: How many full sweeps ran. It makes `converged` auditable from
             the file rather than taken on trust.
+        duplicate_titles: Titles two conversations were seen to share, each of
+            which hides at least one conversation from the run.
 
     Returns:
         RunManifest: Ready for JSON serialization.
@@ -221,6 +225,7 @@ def build_manifest(
         "chats_enumerated": chats_enumerated,
         "enumeration": enumeration,
         "sweeps": sweeps,
+        "duplicate_titles": duplicate_titles,
         "counts": summarize(chats),
         "chats": chats,
     }
@@ -306,6 +311,8 @@ def manifest_from_journal(
         chats_enumerated=header["chats_enumerated"],
         enumeration=header["enumeration"],
         sweeps=header["sweeps"],
+        # Absent from a journal written before Sprint 013.
+        duplicate_titles=header.get("duplicate_titles", 0),
     )
 
 
