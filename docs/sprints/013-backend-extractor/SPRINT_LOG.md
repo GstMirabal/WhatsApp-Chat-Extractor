@@ -27,7 +27,7 @@
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA (structural) | 1 | REJECTED | charter | S1 | Q1 (S1): renaming a namesake and resuming lost a conversation with exit `0`. Q2 (S1): namesakes sharing a window were missed. Q3 (S2): a shorter truncated retry replaced a longer export. Q4 (S2): 0 messages with a start marker is still `proven`. Q5 (S2): `login` created `data/` as `0755`. Q6 (S2): an invalid last journal line ending in a newline is not mended. Q7-Q9 (S3): missing manifest traceback, silent incomplete corpus, page HTML in a traceback |
-| QA (structural) | 2 | PENDING | — | — | Waits for the decision on Q4 and Q6 |
+| QA (structural) | 2 | PENDING | — | — | Reviews `0822f82..HEAD` |
 | Tester (functional) | 1 | PENDING | — | — | Runs after QA approves |
 
 ### Remediation of round 1
@@ -37,17 +37,22 @@
 | Q1 | `b98918b` | fixed |
 | Q2 | `950355d` | fixed |
 | Q3 | `b09f768` | fixed |
-| Q4 | — | open: its fix corrects `ff51c81`, a second remediation chain (A-1), so a human re-plan comes first |
+| Q4 | `84082bb` | fixed after the A-1 decision below |
 | Q5 | `1b74ee8` | fixed |
-| Q6 | — | open: its fix corrects `49456c8`, same reason as Q4 |
+| Q6 | `ed96af1` | fixed after the A-1 decision below |
 | Q7, Q8 | `aadf4ac` | fixed |
 | Q9 | `597c929` | fixed |
+
+**A-1 stop and decision.** Q4 corrects `ff51c81` and Q6 corrects `49456c8`, which
+open the second and third remediation chains. Execution stopped before either was
+patched, both fixes were proposed to the human, and the human approved them in
+chat on 2026-12-29. `check_remediation_chain.py` exits `2` from then on, by design.
 
 ### Remediation notes
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
 | QA (structural) | 1 | `check_fix_reproduces.py --range c5ea125..HEAD` | 0 |
-| QA (structural) | 1 | `check_remediation_chain.py --range c5ea125..HEAD` | 0 |
+| QA (structural) | 1 | `check_remediation_chain.py --range c5ea125..HEAD` | 2 |
 | QA (structural) | 1 | `quality_audit.py src` | 0 |
 | QA (structural) | 1 | `quality_audit.py scripts` | 0 |
