@@ -6,6 +6,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from whatsapp_chat_extractor.writers import ensure_private_dir
+
 if TYPE_CHECKING:
     from playwright.sync_api import BrowserContext, Page
 
@@ -49,6 +51,9 @@ READY_SELECTORS = (
 def ensure_profile_dir(profile_dir: Path | None = None) -> Path:
     """Create and return the persistent Chromium profile directory.
 
+    `login` runs before anything else, so this is what creates ``data/`` too.
+    Both are made owner-only: the profile holds the WhatsApp session.
+
     Args:
         profile_dir: Override path; default ``data/browser_profile``.
 
@@ -56,7 +61,8 @@ def ensure_profile_dir(profile_dir: Path | None = None) -> Path:
         Absolute profile path.
     """
     path = (profile_dir or DEFAULT_PROFILE_DIR).resolve()
-    path.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(path.parent)
+    ensure_private_dir(path)
     return path
 
 

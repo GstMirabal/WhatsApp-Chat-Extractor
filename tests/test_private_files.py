@@ -84,3 +84,15 @@ def test_a_crash_before_the_rename_leaves_the_previous_file_whole(
         writers.write_private_text(path, "replacement")
     assert path.read_text(encoding="utf-8") == "whole"
     assert list(tmp_path.glob("chat_*.json")) == [path]
+
+
+def test_login_creates_the_data_and_profile_directories_owner_only(
+    tmp_path: Path,
+) -> None:
+    """Gate 1 Q5: the documented first command made both readable by everyone."""
+    from whatsapp_chat_extractor.session import ensure_profile_dir
+
+    data = tmp_path / "data"
+    profile = ensure_profile_dir(data / "browser_profile")
+    modes = [stat.S_IMODE(path.stat().st_mode) for path in (data, profile)]
+    assert modes == [0o700, 0o700]
