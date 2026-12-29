@@ -88,7 +88,7 @@ Data model (schema v6, #009):
   `message_count`, `file` — one per conversation the sweep found
 - **JournalHeader** (`src/whatsapp_chat_extractor/journal.py`, journal schema
   v1, #009): `record`, `schema_version`, `run_id`, `started_at`,
-  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_chat_ids` (#013) —
+  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_chat_ids`, `renamed` (#013) —
   written once per pass, the moment enumeration returns. The journal versions independently of both
   `ChatExport` and `RunManifest`: it is at v1
 
@@ -423,10 +423,11 @@ steps over the conversations `journal.exported_chat_ids` already found
 `exported`; the chat list is enumerated again from scratch, never read back
 from the journal. A `failed` or `skipped` outcome does not count as done, so a
 resumed run retries it, and since #013 neither does a `truncated` one. An
-`exported` outcome is replaced only by another `exported` one, and by a
-`truncated` one only when that holds no fewer messages (`commands._supersedes`).
-An outcome recorded while a title was shared is dropped by the first later pass
-that no longer finds it shared (`journal._drop_former_namesakes`).
+`exported` outcome is replaced only by another `exported` one that holds no fewer
+messages, and never by a `truncated` one when it was not (`journal._supersedes`).
+A title once seen shared stays shared for the whole run, however later passes see
+the list, until a pass runs with `--renamed`; that pass drops what was recorded
+for it (`journal._drop_former_namesakes`, `tests/test_namesake_sequences.py`).
 
 **A torn last line is mended before appending (#013).** `journal.mend_torn_tail`
 cuts an incomplete final record, or restores a missing newline, so a resumed run
