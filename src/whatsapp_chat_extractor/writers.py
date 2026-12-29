@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TypedDict
@@ -21,6 +22,11 @@ CHAT_ID_LENGTH = 12
 # because `history` imports `MessageRecord` from this module, and importing back
 # would make the pair circular. One string, defined where each side needs it.
 COMPLETENESS_PROVEN = "proven"
+
+# Everything under ``data/`` is somebody's conversation: readable by the
+# operator's own account and by no other user of the machine.
+PRIVATE_DIR_MODE = 0o700
+PRIVATE_FILE_MODE = 0o600
 
 
 class MessageRecord(TypedDict):
@@ -111,6 +117,53 @@ class ChatExport(TypedDict):
     source_locale: str
     source_timezone: str
     messages: list[MessageRecord]
+
+
+def private_opener(path: str, flags: int) -> int:
+    """An ``open(..., opener=)`` that creates the file owner-only.
+
+    Only creation is affected: a file that already exists keeps its mode.
+
+    Args:
+        path: File to open.
+        flags: Flags ``open`` derived from the mode string.
+
+    Returns:
+        int: The open file descriptor.
+    """
+    return os.open(path, flags, PRIVATE_FILE_MODE)
+
+
+def ensure_private_dir(path: Path) -> None:
+    """Create ``path`` owner-only, leaving an existing directory as it is.
+
+    Args:
+        path: Directory to create. An operator may point ``--data-dir`` at a
+            directory they share on purpose, so its mode is never changed.
+    """
+    path.mkdir(mode=PRIVATE_DIR_MODE, parents=True, exist_ok=True)
+
+
+def write_private_text(path: Path, text: str) -> None:
+    """Write ``text`` to ``path`` owner-only, and never leave half a file.
+
+    The text goes to a hidden sibling that is synced and then renamed over
+    ``path``, so a crash mid-write leaves either the old file or none. The
+    sibling's name starts with a dot, so ``chat_*.json`` does not match it.
+
+    Args:
+        path: Destination file. Replaced when it exists.
+        text: Full content.
+
+    Raises:
+        OSError: If the file cannot be written or renamed.
+    """
+    partial = path.with_name(f".{path.name}.partial")
+    with open(partial, "w", encoding="utf-8", opener=private_opener) as handle:
+        handle.write(text)
+        handle.flush()
+        os.fsync(handle.fileno())
+    partial.replace(path)
 
 
 def pseudonymous_chat_id(title: str) -> str:
@@ -281,15 +334,14 @@ def write_chat_export(
         OSError: If the directory or file cannot be written.
     """
     root = data_dir or DEFAULT_DATA_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(root)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     # The filename carries the pseudonymous id, never the title: a directory
     # listing is the one place a name is read without opening a file.
     path = root / f"{export['chat_id']}_{stamp}.json"
     payload: dict[str, Any] = dict(export)
-    path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    write_private_text(
+        path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     )
     logger.info(
         "Wrote export to %s (%s messages, completeness=%s, stopped=%s)",

@@ -34,7 +34,11 @@ import os
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TextIO, TypedDict
 
-from whatsapp_chat_extractor.writers import DEFAULT_DATA_DIR
+from whatsapp_chat_extractor.writers import (
+    DEFAULT_DATA_DIR,
+    ensure_private_dir,
+    private_opener,
+)
 
 if TYPE_CHECKING:
     from whatsapp_chat_extractor.manifest import ChatOutcome
@@ -92,10 +96,10 @@ def open_journal(run_id: str, data_dir: Path | None = None) -> TextIO:
         OSError: If the directory or file cannot be opened.
     """
     root = data_dir or DEFAULT_DATA_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(root)
     path = journal_path(run_id, data_dir)
     logger.info("Journal at %s", path)
-    return path.open("a", encoding="utf-8")
+    return open(path, "a", encoding="utf-8", opener=private_opener)
 
 
 def _append_record(handle: TextIO, payload: dict[str, Any]) -> None:

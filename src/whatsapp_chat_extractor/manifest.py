@@ -53,7 +53,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TextIO, TypedDict
 
-from whatsapp_chat_extractor.writers import DEFAULT_DATA_DIR
+from whatsapp_chat_extractor.writers import (
+    DEFAULT_DATA_DIR,
+    ensure_private_dir,
+    private_opener,
+    write_private_text,
+)
 
 if TYPE_CHECKING:
     from whatsapp_chat_extractor.chat_list import ChatRef
@@ -322,12 +327,12 @@ def write_manifest(
         OSError: If the directory or file cannot be written.
     """
     root = data_dir or DEFAULT_DATA_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(root)
     stamp = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = root / f"run_manifest_{stamp}.json"
     payload: dict[str, Any] = dict(manifest)
-    path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    write_private_text(
+        path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     )
     counts = manifest["counts"]
     logger.info(
@@ -382,7 +387,7 @@ def open_chat_index_journal(run_id: str, data_dir: Path | None = None) -> TextIO
         OSError: If the directory or file cannot be opened.
     """
     root = data_dir or DEFAULT_DATA_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(root)
     path = chat_index_path(run_id, data_dir)
     # Names the file, never the names it will hold: this log line reaches
     # terminals and CI output.
@@ -390,7 +395,7 @@ def open_chat_index_journal(run_id: str, data_dir: Path | None = None) -> TextIO
         "Chat index at %s will hold real conversation names as they are "
         "discovered. Delete it when the mapping is no longer needed.", path,
     )
-    return path.open("a", encoding="utf-8")
+    return open(path, "a", encoding="utf-8", opener=private_opener)
 
 
 def _append_index_record(handle: TextIO, payload: dict[str, Any]) -> None:

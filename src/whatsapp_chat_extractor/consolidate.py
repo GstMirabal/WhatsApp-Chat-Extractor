@@ -25,7 +25,11 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from whatsapp_chat_extractor.writers import SCHEMA_VERSION
+from whatsapp_chat_extractor.writers import (
+    SCHEMA_VERSION,
+    ensure_private_dir,
+    write_private_text,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -232,11 +236,11 @@ def write_corpus(chats: list[dict], header: dict, out_path: Path) -> Path:
         OSError: If the directory or file cannot be written.
     """
     corrected_header = {**header, "chat_count": len(chats)}
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(out_path.parent)
     parts = [json.dumps(corrected_header, ensure_ascii=False) + "\n"]
     for chat in chats:
         parts.append(json.dumps(chat, ensure_ascii=False) + "\n")
-    out_path.write_text("".join(parts), encoding="utf-8")
+    write_private_text(out_path, "".join(parts))
     logger.info(
         "Wrote corpus to %s (1 header + %s conversation line(s), source_run=%s)",
         out_path,
