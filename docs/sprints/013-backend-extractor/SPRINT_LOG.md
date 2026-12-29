@@ -27,7 +27,8 @@
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA (structural) | 1 | REJECTED | charter | S1 | Q1 (S1): renaming a namesake and resuming lost a conversation with exit `0`. Q2 (S1): namesakes sharing a window were missed. Q3 (S2): a shorter truncated retry replaced a longer export. Q4 (S2): 0 messages with a start marker is still `proven`. Q5 (S2): `login` created `data/` as `0755`. Q6 (S2): an invalid last journal line ending in a newline is not mended. Q7-Q9 (S3): missing manifest traceback, silent incomplete corpus, page HTML in a traceback |
-| QA (structural) | 2 | PENDING | — | — | Reviews `0822f82..HEAD` |
+| QA (structural) | 2 | REJECTED | charter | S1 | Range `0822f82..4507f01`. Q1-Q7 and Q9 fixed as reported, Q8 in part. R1 (S1, `escape`: round 1 only tried a resume after a rename): namesakes that drift apart between passes are taken as renamed, so a resume loses one with exit `0`. R2 (S2): `consolidate` is silent about conversations a crashed run never recorded. R3 (S3): `session.py` still logs Playwright messages. R4 (S3): a shorter `unproven` retry replaces a longer truncated export. R5 (S3): `"counts": null` raises |
+| QA (structural) | 3 | PENDING | — | — | Waits for the human decision on R1-R5 (R1 repeats the Q1 family; R2 would open a fourth chain, A-1) |
 | Tester (functional) | 1 | PENDING | — | — | Runs after QA approves |
 
 ### Remediation of round 1
