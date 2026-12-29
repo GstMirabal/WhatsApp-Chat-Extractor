@@ -196,7 +196,7 @@ def test_resume_retries_a_failed_chat_and_the_manifest_counts_it_once_as_exporte
     conversation. `_manifest_from_journal_file` must fold those two lines for
     the second conversation into one `exported` entry, so the manifest names
     it once, `counts["failed"]` reads `0`, and the run exits `0`. Replacing
-    `_latest_per_chat` with the identity function would keep both lines, so
+    `standing_outcomes` with the identity function would keep both lines, so
     the manifest would carry the second conversation twice — once `failed`,
     once `exported` — and misreport a run that succeeded on retry as one that
     still has a failure in it.
@@ -357,3 +357,28 @@ def test_a_truncated_retry_never_shrinks_the_corpus(
     )
     assert cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path)) == 3
     assert the_manifest(tmp_path)["chats"][0]["file"] == kept
+
+
+def test_a_shorter_retry_that_believes_itself_whole_does_not_replace_a_longer_one(
+    tmp_path: Path, browserless_run: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Gate 2 R4. The chat stays truncated, so the next resume tries it again."""
+    ana = pseudonymous_chat_id("Ana")
+    with open_journal(RUN_ID, data_dir=tmp_path) as handle:
+        write_header(
+            handle, run_id=RUN_ID, started_at=now(), chats_enumerated=1,
+            enumeration="converged", sweeps=3,
+        )
+        append_outcome(handle, exported(
+            ana, index=0, message_count=5, completeness="truncated", file="long.json",
+        ))
+    for read, code, kept in [(1, 3, "long.json"), (5, 0, "retry.json")]:
+        monkeypatch.setattr(
+            cli, "_export_open_chat",
+            lambda page, title, args, read=read: (
+                {"completeness": "unproven", "messages": [0] * read}, Path("retry.json")
+            ),
+        )
+        assert resume_over(["Ana"], tmp_path, monkeypatch) == code
+        assert the_manifest(tmp_path)["chats"][0]["file"] == kept
+    assert browserless_run == [ana, ana]

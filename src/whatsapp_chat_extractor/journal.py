@@ -396,11 +396,63 @@ def _as_outcome(record: dict[str, Any]) -> ChatOutcome:
     return outcome  # type: ignore[return-value]
 
 
+def _supersedes(outcome: ChatOutcome, standing: ChatOutcome) -> bool:
+    """Whether a later outcome for a conversation replaces the standing one.
+
+    Args:
+        outcome: The later outcome.
+        standing: The one that stands so far.
+
+    Returns:
+        bool: Always True over a conversation with no export. An export is
+            replaced only by another export that holds no fewer messages: a
+            retry that read less did not read the whole conversation, whatever
+            it believes. A `truncated` one never replaces one that was not.
+    """
+    if standing["outcome"] != "exported":
+        return True
+    if outcome["outcome"] != "exported":
+        return False
+    if (
+        outcome["completeness"] == "truncated"
+        and standing["completeness"] != "truncated"
+    ):
+        return False
+    return outcome["message_count"] >= standing["message_count"]
+
+
+def standing_outcomes(outcomes: list[ChatOutcome]) -> list[ChatOutcome]:
+    """The outcome that stands for each conversation, in first-seen order.
+
+    A journal is append-only and a resumed run appends to the journal of the
+    run it resumes, so one conversation can hold a `failed` line from the first
+    attempt and an `exported` line from the retry. Both are true of the run's
+    history; only one is true of its result, and counting both would report one
+    conversation as failed and exported at the same time.
+
+    It is the last one, unless a retry did worse than an export whose file is
+    still on disk (:func:`_supersedes`).
+
+    Args:
+        outcomes: Every outcome the journal holds, in write order.
+
+    Returns:
+        list[ChatOutcome]: One entry per `chat_id`.
+    """
+    latest: dict[str, ChatOutcome] = {}
+    for outcome in outcomes:
+        standing = latest.get(outcome["chat_id"])
+        if standing is None or _supersedes(outcome, standing):
+            latest[outcome["chat_id"]] = outcome
+    return list(latest.values())
+
+
 def exported_chat_ids(path: Path) -> set[str]:
     """Which conversations a previous run finished, so a resume can skip them.
 
-    Only an `exported` conversation that was not `truncated` counts. A `failed`
-    one is retried because nothing was written for it, a `skipped` one was never
+    Judged on the outcome that stands (:func:`standing_outcomes`). Only an
+    `exported` conversation that was not `truncated` counts. A `failed` one is
+    retried because nothing was written for it, a `skipped` one was never
     attempted at all, a `truncated` one is known to be cut short, and one whose
     title is shared may be another conversation's by now.
 
@@ -419,7 +471,7 @@ def exported_chat_ids(path: Path) -> set[str]:
     shared = _shared_ids(header)
     return {
         outcome["chat_id"]
-        for outcome in outcomes
+        for outcome in standing_outcomes(outcomes)
         if outcome["outcome"] == "exported"
         and outcome["completeness"] != "truncated"
         and outcome["chat_id"] not in shared

@@ -49,10 +49,10 @@ from whatsapp_chat_extractor.journal import (
     journal_path,
     open_journal,
     read_journal,
+    standing_outcomes,
     write_header,
 )
 from whatsapp_chat_extractor.manifest import (
-    OUTCOME_EXPORTED,
     OUTCOME_FAILED,
     append_chat_index_entry,
     exported,
@@ -524,58 +524,6 @@ def _export_all_session(args: argparse.Namespace, journal: RunJournal) -> tuple:
             context.close()
 
 
-def _supersedes(outcome: dict, standing: dict) -> bool:
-    """Whether a later outcome for a conversation replaces the standing one.
-
-    Args:
-        outcome: The later outcome.
-        standing: The one that stands so far.
-
-    Returns:
-        bool: Always True over a conversation with no export. An export is
-            replaced only by another export, and by a `truncated` one only when
-            it is `truncated` too and holds no more messages: a retry that was
-            cut shorter would shrink the corpus.
-    """
-    if standing["outcome"] != OUTCOME_EXPORTED:
-        return True
-    if outcome["outcome"] != OUTCOME_EXPORTED:
-        return False
-    if outcome["completeness"] != COMPLETENESS_TRUNCATED:
-        return True
-    return (
-        standing["completeness"] == COMPLETENESS_TRUNCATED
-        and outcome["message_count"] >= standing["message_count"]
-    )
-
-
-def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
-    """The outcome that stands for each conversation, in first-seen order.
-
-    A journal is append-only and a resumed run appends to the journal of the
-    run it resumes, so one conversation can hold a `failed` line from the first
-    attempt and an `exported` line from the retry. Both are true of the run's
-    history; only the last is true of its result, and counting both would report
-    one conversation as failed and exported at the same time.
-
-    One exception: a `truncated` conversation is retried on resume, and when that
-    retry does worse the first file is still on disk and still the best there is
-    (:func:`_supersedes`).
-
-    Args:
-        outcomes: Every outcome the journal holds, in write order.
-
-    Returns:
-        list[dict]: One entry per `chat_id`.
-    """
-    latest: dict[str, dict] = {}
-    for outcome in outcomes:
-        standing = latest.get(outcome["chat_id"])
-        if standing is None or _supersedes(outcome, standing):
-            latest[outcome["chat_id"]] = outcome
-    return list(latest.values())
-
-
 def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
     """Rebuild a run manifest from the journal on disk.
 
@@ -604,7 +552,7 @@ def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
             "enumeration and sweeps are unknown and the manifest cannot be "
             "rebuilt from it"
         )
-    return manifest_from_journal(header, _latest_per_chat(outcomes), enumerated_refs)
+    return manifest_from_journal(header, standing_outcomes(outcomes), enumerated_refs)
 
 
 def _run_exit_code(manifest: dict) -> int:
