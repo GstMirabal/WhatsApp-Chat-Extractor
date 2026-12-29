@@ -74,6 +74,10 @@ run against the real page. Open until then: the plan's second abort criterion
 (chats with visible messages marked `truncated`), false `duplicate_titles`, group
 detection, and Playwright 1.66.1.
 
+**Live test closed without being run.** On 2026-12-29, after the release, the
+human decided in chat not to do it and to accept the sprint as valid. The points
+listed above as open are accepted as unmeasured, not as passed.
+
 ### Abort criteria
 
 The criteria of the plan were bullets; the close numbered them because
@@ -82,7 +86,7 @@ The criteria of the plan were bullets; the close numbered them because
 | Criterion | Command | Exit | Observation |
 | :--- | :--- | :--- | :--- |
 | 1 | `pytest tests/test_export_all.py -k browser` | 0 | Not met: a Playwright error is told apart from a lost session. A logout that raises no Playwright error is not (T2-4, also at base) |
-| 2 | `pytest tests/test_no_messages.py` | 0 | **Not settled**: simulated pages only. The live test that decides it was not run |
+| 2 | `pytest tests/test_no_messages.py` | 0 | **Not settled**: simulated pages only. The live test that decides it was not run; accepted by the human |
 | 3 | `pytest tests/test_journal.py -k intact` | 0 | Not met: an intact journal keeps every byte, and the tester read files written by the base code with no migration |
 
 ### Plan results
@@ -108,7 +112,7 @@ The criteria of the plan were bullets; the close numbered them because
 | Verification | 3 | `detect_drift.py` | exit 0 |
 | Verification | 4 | contact-name `git grep` | exit 1, no results |
 | Verification | 5 | `git check-ignore --no-index` | exit 1, no results |
-| Verification | 6 | Live `export-all --limit 3`, `--resume`, `consolidate` | NOT RUN: deferred by the human on 2026-12-29 |
+| Verification | 6 | Live `export-all --limit 3`, `--resume`, `consolidate` | NOT RUN: accepted without it by the human on 2026-12-29 |
 
 ### Remediation notes
 

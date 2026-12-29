@@ -11,7 +11,7 @@ write. A `fix(` commit also carries its paired test (`agents.md §2`).
 | 2 | `docs/sprints/003-backend-extractor/SPRINT_LOG.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `0fee938` |
 | 3 | `docs/sprints/004-backend-extractor/IMPLEMENTATION_PLAN.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `6885e92` |
 | 4 | `docs/PLATFORM_HARDENING.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `0f50880` |
-| 5 | `.agents` | modify | low | `implementer_agent` | opus | medium | ✅ `6596088` |
+| 5 | `.agents` | modify | low | `implementer_agent` | opus | medium | ✅ `186d0c7` |
 | 6 | `.claude/settings.json` | modify | low | `implementer_agent` | opus | medium | ✅ `d7fc1f5` |
 | 7 | `.mcp.json` | modify | low | `implementer_agent` | opus | medium | ✅ `a06ae85` |
 | 8 | `CHANGELOG.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `83d4388` |

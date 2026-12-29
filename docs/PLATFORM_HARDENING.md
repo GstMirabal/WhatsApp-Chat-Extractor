@@ -6,7 +6,9 @@
 > from every commit and tag, which changed the commit ids; the ids cited in the
 > documents were updated to match. Pull request, issue and Actions run numbers
 > cited before this point belong to the earlier repository. The controls listed
-> below as active were set there and must be applied again here.
+> below were applied again here on 2026-12-29: branch protection with the four
+> checks, secret scanning with push protection, Dependabot security updates,
+> private vulnerability reporting and CodeQL.
 
 **Status**: CI landed 2026-08-30 (Sprint 004) and **executes since 2026-09-01**
 (Sprint 008 — evidence below). Branch protection still **blocked**.
@@ -217,7 +219,6 @@ written to that standard already.
 
 | Gap | Owner |
 | :--- | :--- |
-| Apply the platform controls again: branch protection, secret scanning, Dependabot and private vulnerability reporting | Operator, once this repository is public |
 | `test_strength_gaps` F-6 (enumeration is an unvalidated `str`) | Future sprint, carried since Sprint 010 |
 
 ## Deployment attempt — Sprint 008, PR #9 (2026-09-02)

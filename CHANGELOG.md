@@ -23,7 +23,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
   retries it (`6f74585`). **Behaviour change** (`ADR-0008`).
 - Dependencies pinned in `requirements-dev.txt` and used by CI: Playwright
   1.66.1, pytest 9.2.0, ruff 0.17.8 (`7a49da0`, `f412e6b`).
-- `.agents` pinned to v4.46.0 with its settings (`6596088`, `d7fc1f5`,
+- `.agents` pinned to v4.46.0 with its settings (`186d0c7`, `d7fc1f5`,
   `a06ae85`); two `.gitignore` lines that hid new host commands removed (`ecced68`).
 
 ### Fixed
