@@ -88,7 +88,8 @@ Data model (schema v6, #009):
   `message_count`, `file` — one per conversation the sweep found
 - **JournalHeader** (`src/whatsapp_chat_extractor/journal.py`, journal schema
   v1, #009): `record`, `schema_version`, `run_id`, `started_at`,
-  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_chat_ids`, `renamed` (#013) —
+  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_chat_ids`, `renamed`,
+  `enumerated_chat_ids` (#013) —
   written once per pass, the moment enumeration returns. The journal versions independently of both
   `ChatExport` and `RunManifest`: it is at v1
 
@@ -428,6 +429,9 @@ messages, and never by a `truncated` one when it was not (`journal._supersedes`)
 A title once seen shared stays shared for the whole run, however later passes see
 the list, until a pass runs with `--renamed`; that pass drops what was recorded
 for it (`journal._drop_former_namesakes`, `tests/test_namesake_sequences.py`).
+The header lists every `chat_id` its pass found, so a manifest rebuilt without a
+browser names the conversations never reached, and one of them is enough for exit
+`3`. A `skipped` outcome does not outlive the pass that wrote it.
 
 **A torn last line is mended before appending (#013).** `journal.mend_torn_tail`
 cuts an incomplete final record, or restores a missing newline, so a resumed run
