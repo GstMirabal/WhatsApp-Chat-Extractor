@@ -28,7 +28,7 @@ Output path: `data/<slug>_<UTC>.json`.
 | # | Date (UTC) | Command | Result | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | 2026-08-27 | `wa-extract export-one` (pre-fix) | FAIL | `Chat search box not found` — old selectors |
-| 2 | 2026-08-27T15:24:44Z | `wa-extract export-one --query …` | **OK** | `data/Contact_Name_20260827T152444Z.json` — **84 messages**; search fix (icon + ES/EN placeholders) |
+| 2 | 2026-08-27T15:24:44Z | `wa-extract export-one --query …` | **OK** | `data/<contacto>_20260827T152444Z.json` — **84 messages**; search fix (icon + ES/EN placeholders) |
 
 ---
 
