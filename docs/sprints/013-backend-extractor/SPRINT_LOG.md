@@ -17,10 +17,10 @@
 
 | Block | Units (`task_scope.md` rows) | Subject | Status |
 | :--- | :--- | :--- | :--- |
-| 0 | 1-4 | Privacy | pending |
-| A | 5-12 | Reconciliation, configuration, pinned dependencies | pending |
-| B | 13-17, 21-25 | F1 to F12 | pending |
-| C | 18-20, 26 | Documentation | pending |
+| 0 | 1-4 | Privacy | ✅ done |
+| A | 5-12 | Reconciliation, configuration, pinned dependencies | ✅ done |
+| B | 13-17, 21-25 | F1 to F12 | ✅ done |
+| C | 18-20, 26 | Documentation | ✅ done |
 
 ## Double-Gate
 
