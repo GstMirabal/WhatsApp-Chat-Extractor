@@ -280,3 +280,21 @@ def test_a_corpus_from_an_incomplete_run_says_so(
     assert (
         "2 failed, 1 truncated, 1 shared title(s), chat list unconverged" in caplog.text
     )
+
+
+def test_a_corpus_from_a_run_that_died_says_what_it_never_reached(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Gate 2 R2 and R5: `recover` cannot name the chats a dead run left behind."""
+    manifest = {
+        "chats": [], "chats_enumerated": 17, "enumeration": "converged", "counts": None,
+    }
+    path = tmp_path / "run_manifest_20260101T000000Z.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    args = cli.build_parser().parse_args(["consolidate", "--data-dir", str(tmp_path)])
+    try:
+        code = args.func(args)
+    except AttributeError:
+        pytest.fail("a manifest without counts escaped as AttributeError")
+    assert code == 0
+    assert "17 never recorded" in caplog.text

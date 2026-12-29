@@ -228,11 +228,14 @@ def describe_holes(manifest: Path) -> str:
             field an older manifest does not carry counts as no reason.
     """
     record = json.loads(manifest.read_text(encoding="utf-8"))
-    counts = record.get("counts", {})
+    counts = record.get("counts") or {}
     reasons = [
         f"{counts[key]} {key}"
         for key in ("failed", "skipped", "truncated") if counts.get(key)
     ]
+    unrecorded = (record.get("chats_enumerated") or 0) - len(record["chats"])
+    if unrecorded > 0:
+        reasons.append(f"{unrecorded} never recorded")
     if record.get("duplicate_titles"):
         reasons.append(f"{record['duplicate_titles']} shared title(s)")
     if record.get("enumeration", "converged") != "converged":
