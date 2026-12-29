@@ -519,6 +519,31 @@ def _export_all_session(args: argparse.Namespace, journal: RunJournal) -> tuple:
             context.close()
 
 
+def _supersedes(outcome: dict, standing: dict) -> bool:
+    """Whether a later outcome for a conversation replaces the standing one.
+
+    Args:
+        outcome: The later outcome.
+        standing: The one that stands so far.
+
+    Returns:
+        bool: Always True over a conversation with no export. An export is
+            replaced only by another export, and by a `truncated` one only when
+            it is `truncated` too and holds no more messages: a retry that was
+            cut shorter would shrink the corpus.
+    """
+    if standing["outcome"] != OUTCOME_EXPORTED:
+        return True
+    if outcome["outcome"] != OUTCOME_EXPORTED:
+        return False
+    if outcome["completeness"] != COMPLETENESS_TRUNCATED:
+        return True
+    return (
+        standing["completeness"] == COMPLETENESS_TRUNCATED
+        and outcome["message_count"] >= standing["message_count"]
+    )
+
+
 def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
     """The outcome that stands for each conversation, in first-seen order.
 
@@ -528,9 +553,9 @@ def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
     history; only the last is true of its result, and counting both would report
     one conversation as failed and exported at the same time.
 
-    One exception: an export is replaced only by another export. A `truncated`
-    conversation is retried on resume, and when that retry fails its first file
-    is still on disk and still the best there is.
+    One exception: a `truncated` conversation is retried on resume, and when that
+    retry does worse the first file is still on disk and still the best there is
+    (:func:`_supersedes`).
 
     Args:
         outcomes: Every outcome the journal holds, in write order.
@@ -541,13 +566,8 @@ def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
     latest: dict[str, dict] = {}
     for outcome in outcomes:
         standing = latest.get(outcome["chat_id"])
-        if (
-            standing is not None
-            and standing["outcome"] == OUTCOME_EXPORTED
-            and outcome["outcome"] != OUTCOME_EXPORTED
-        ):
-            continue
-        latest[outcome["chat_id"]] = outcome
+        if standing is None or _supersedes(outcome, standing):
+            latest[outcome["chat_id"]] = outcome
     return list(latest.values())
 
 

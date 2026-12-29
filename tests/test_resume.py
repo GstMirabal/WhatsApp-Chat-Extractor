@@ -335,3 +335,20 @@ def test_a_run_that_dies_after_a_rename_is_not_whole(tmp_path: Path) -> None:
                 completeness="unproven", file=f"{done}.json",
             ))
     assert cli.cmd_recover(argparse.Namespace(run_id=RUN_ID, data_dir=tmp_path)) == 3
+
+
+@pytest.mark.parametrize(("retried", "kept"), [(0, "first_0.json"), (9, "retry.json")])
+def test_a_truncated_retry_never_shrinks_the_corpus(
+    tmp_path: Path, browserless_run: list[str], monkeypatch: pytest.MonkeyPatch,
+    retried: int, kept: str,
+) -> None:
+    """Gate 1 Q3: a retry that read nothing replaced a longer export."""
+    write_truncated_pass(tmp_path)
+    monkeypatch.setattr(
+        cli, "_export_open_chat",
+        lambda page, title, args: (
+            {"completeness": "truncated", "messages": [0] * retried}, Path("retry.json")
+        ),
+    )
+    assert cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path)) == 3
+    assert the_manifest(tmp_path)["chats"][0]["file"] == kept
