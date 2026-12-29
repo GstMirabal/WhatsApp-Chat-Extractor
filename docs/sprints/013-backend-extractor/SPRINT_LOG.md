@@ -28,7 +28,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA (structural) | 1 | REJECTED | charter | S1 | Q1 (S1): renaming a namesake and resuming lost a conversation with exit `0`. Q2 (S1): namesakes sharing a window were missed. Q3 (S2): a shorter truncated retry replaced a longer export. Q4 (S2): 0 messages with a start marker is still `proven`. Q5 (S2): `login` created `data/` as `0755`. Q6 (S2): an invalid last journal line ending in a newline is not mended. Q7-Q9 (S3): missing manifest traceback, silent incomplete corpus, page HTML in a traceback |
 | QA (structural) | 2 | REJECTED | charter | S1 | Range `0822f82..4507f01`. Q1-Q7 and Q9 fixed as reported, Q8 in part. R1 (S1, `escape`: round 1 only tried a resume after a rename): namesakes that drift apart between passes are taken as renamed, so a resume loses one with exit `0`. R2 (S2): `consolidate` is silent about conversations a crashed run never recorded. R3 (S3): `session.py` still logs Playwright messages. R4 (S3): a shorter `unproven` retry replaces a longer truncated export. R5 (S3): `"counts": null` raises |
-| QA (structural) | 3 | PENDING | — | — | Waits for the human decision on R1-R5 (R1 repeats the Q1 family; R2 would open a fourth chain, A-1) |
+| QA (structural) | 3 | PENDING | — | — | Reviews `4507f01..HEAD` |
 | Tester (functional) | 1 | PENDING | — | — | Runs after QA approves |
 
 ### Remediation of round 1
@@ -43,11 +43,19 @@
 | Q6 | `ed96af1` | fixed after the A-1 decision below |
 | Q7, Q8 | `aadf4ac` | fixed |
 | Q9 | `597c929` | fixed |
+| R1 | `eb24f1d` | fixed. Convergence rule 3: `tests/test_namesake_sequences.py` checks every sequence of up to three passes; the rule of `6f602d6` failed 968 checks |
+| R2, R5 | `55f72a4` | fixed |
+| R3 | `97ec822` | fixed |
+| R4 | `a110709` | fixed |
 
 **A-1 stop and decision.** Q4 corrects `ff51c81` and Q6 corrects `49456c8`, which
 open the second and third remediation chains. Execution stopped before either was
 patched, both fixes were proposed to the human, and the human approved them in
 chat on 2026-12-29. `check_remediation_chain.py` exits `2` from then on, by design.
+
+**Second decision.** After round 2 the fixes of R1-R5, `--renamed` included, were
+proposed to the human, who approved them in chat on 2026-12-29. R2 opens the
+fourth remediation chain.
 
 ### Remediation notes
 
@@ -57,3 +65,7 @@ chat on 2026-12-29. `check_remediation_chain.py` exits `2` from then on, by desi
 | QA (structural) | 1 | `check_remediation_chain.py --range c5ea125..HEAD` | 2 |
 | QA (structural) | 1 | `quality_audit.py src` | 0 |
 | QA (structural) | 1 | `quality_audit.py scripts` | 0 |
+| QA (structural) | 2 | `check_fix_reproduces.py --range c5ea125..HEAD` | 0 |
+| QA (structural) | 2 | `check_remediation_chain.py --range c5ea125..HEAD` | 2 |
+| QA (structural) | 2 | `quality_audit.py src` | 0 |
+| QA (structural) | 2 | `quality_audit.py scripts` | 0 |

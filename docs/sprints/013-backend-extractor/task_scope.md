@@ -19,11 +19,11 @@ write. A `fix(` commit also carries its paired test (`agents.md §2`).
 | 10 | `.gitignore` | modify | low | `implementer_agent` | opus | medium | ✅ `b485d45` |
 | 11 | `requirements-dev.txt` | create | low | `implementer_agent` | opus | medium | ✅ `100c09e` |
 | 12 | `.github/workflows/ci.yml` | modify | low | `implementer_agent` | opus | medium | ✅ `4d4a7bf` |
-| 13 | `src/whatsapp_chat_extractor/journal.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `ed96af1` |
+| 13 | `src/whatsapp_chat_extractor/journal.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `a110709` |
 | 14 | `src/whatsapp_chat_extractor/manifest.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `b98918b` |
-| 15 | `src/whatsapp_chat_extractor/consolidate.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `aadf4ac` |
+| 15 | `src/whatsapp_chat_extractor/consolidate.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `55f72a4` |
 | 16 | `src/whatsapp_chat_extractor/history.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `84082bb` |
-| 17 | `src/whatsapp_chat_extractor/commands.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `aadf4ac` |
+| 17 | `src/whatsapp_chat_extractor/commands.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `a110709` |
 | 18 | `docs/RUNBOOK.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `2c022b6` |
 | 19 | `README.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `abc3b1f` |
 | 20 | `docs/architecture/EXTRACTOR_BLUEPRINT.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `fb1c9f9` |
@@ -33,5 +33,5 @@ write. A `fix(` commit also carries its paired test (`agents.md §2`).
 | 24 | `scripts/probe_chat_list.py` | modify | low | `implementer_agent` | opus | medium | ✅ `eecf8f6` |
 | 25 | `scripts/probe_chat_start.py` | modify | low | `implementer_agent` | opus | medium | ✅ `31cd7fb` |
 | 26 | `docs/decisions/ADR-0008-incomplete-runs-and-manifest-corpus.md` | create | low | `doc_orchestrator` | opus | medium | ✅ `beb3fa9` |
-| 27 | `src/whatsapp_chat_extractor/session.py` | modify | low | `implementer_agent` | opus | medium | ✅ `1b74ee8` |
-| 28 | `src/whatsapp_chat_extractor/__main__.py` | modify | low | `implementer_agent` | opus | medium | ✅ `597c929` |
+| 27 | `src/whatsapp_chat_extractor/session.py` | modify | low | `implementer_agent` | opus | medium | ✅ `97ec822` |
+| 28 | `src/whatsapp_chat_extractor/__main__.py` | modify | low | `implementer_agent` | opus | medium | ✅ `eb24f1d` |
