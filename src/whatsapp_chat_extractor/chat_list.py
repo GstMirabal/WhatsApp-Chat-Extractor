@@ -98,7 +98,7 @@ class EnumerationResult(TypedDict):
     (`ADR-0005`). It is never a boolean, because the boolean it replaces
     reported `true` for a run that had lost 43 of 899 conversations.
 
-    `duplicate_titles` counts titles that two rows of one window carried at
+    `duplicate_chat_ids` holds the digest of each title that two rows of one window carried at
     once. The digest follows the title, so those conversations are one `refs`
     entry and all but one of them will not be exported. It is a lower bound: two
     namesakes that never share a window are not seen (`ADR-0008`).
@@ -107,7 +107,7 @@ class EnumerationResult(TypedDict):
     refs: list[ChatRef]
     enumeration: str
     sweeps: int
-    duplicate_titles: int
+    duplicate_chat_ids: list[str]
 
 
 def row_title(row: object) -> str:
@@ -430,7 +430,7 @@ def sweep_until_stable(
     ]
     return {
         "refs": refs, "enumeration": verdict, "sweeps": sweeps,
-        "duplicate_titles": len(duplicated),
+        "duplicate_chat_ids": sorted(duplicated),
     }
 
 

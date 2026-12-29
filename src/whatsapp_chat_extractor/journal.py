@@ -41,6 +41,8 @@ from whatsapp_chat_extractor.writers import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from whatsapp_chat_extractor.manifest import ChatOutcome
 
 logger = logging.getLogger(__name__)
@@ -63,7 +65,7 @@ class JournalHeader(TypedDict):
     chats_enumerated: int
     enumeration: str
     sweeps: int
-    duplicate_titles: int
+    duplicate_chat_ids: list[str]
 
 
 def journal_path(run_id: str, data_dir: Path | None = None) -> Path:
@@ -165,7 +167,7 @@ def write_header(
     chats_enumerated: int,
     enumeration: str,
     sweeps: int,
-    duplicate_titles: int = 0,
+    duplicate_chat_ids: Iterable[str] = (),
 ) -> None:
     """Record what the enumeration found, before the first conversation opens.
 
@@ -182,7 +184,7 @@ def write_header(
         enumeration: `ADR-0005`'s verdict — `converged`, `unconverged` or
             `truncated`.
         sweeps: How many full sweeps ran.
-        duplicate_titles: Titles two conversations were seen to share.
+        duplicate_chat_ids: Digests that two conversations were seen to share.
 
     Raises:
         OSError: If the write or the sync fails.
@@ -195,7 +197,7 @@ def write_header(
         "chats_enumerated": chats_enumerated,
         "enumeration": enumeration,
         "sweeps": sweeps,
-        "duplicate_titles": duplicate_titles,
+        "duplicate_chat_ids": list(duplicate_chat_ids),
     }
     _append_record(handle, dict(header))
 
@@ -255,7 +257,8 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
     Returns:
         tuple: The header (None when the file is absent or empty; merged by
             :func:`_merge_headers` when the run was resumed) and the outcomes in
-            the order they were written.
+            the order they were written, less the ones a later pass made
+            meaningless (:func:`_drop_former_namesakes`).
 
     Raises:
         ValueError: If a line other than the last one cannot be read as a
@@ -273,10 +276,49 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
             _reject_or_warn(path, number, len(chunks))
             break
         if record.get("record") == RECORD_HEADER:
+            outcomes = _drop_former_namesakes(outcomes, header, record)  # type: ignore[arg-type]
             header = _merge_headers(header, record)  # type: ignore[arg-type]
             continue
         outcomes.append(_as_outcome(record))
     return header, outcomes
+
+
+def _drop_former_namesakes(
+    outcomes: list[ChatOutcome], previous: JournalHeader | None, latest: JournalHeader
+) -> list[ChatOutcome]:
+    """Forget what was recorded for a title that is no longer shared.
+
+    While two conversations share a title they share a digest, and its outcome
+    may belong to either. Once the operator renames one, the digest names a
+    single conversation again, and the earlier outcome could be the other one's:
+    keeping it would skip a conversation that was never exported. While the
+    title is still shared the outcome is kept, because one namesake is better
+    than none and the run is reported incomplete anyway.
+
+    Args:
+        outcomes: Outcomes recorded before ``latest``.
+        previous: The header merged so far, or None at the first one.
+        latest: The header of the pass that is starting.
+
+    Returns:
+        list[ChatOutcome]: ``outcomes`` without the ambiguous ones.
+    """
+    if previous is None:
+        return outcomes
+    resolved = _shared_ids(previous) - _shared_ids(latest)
+    return [outcome for outcome in outcomes if outcome["chat_id"] not in resolved]
+
+
+def _shared_ids(header: JournalHeader | None) -> set[str]:
+    """Digests two conversations shared in the pass ``header`` opened.
+
+    Args:
+        header: A journal header. One written before Sprint 013 has no such key.
+
+    Returns:
+        set[str]: The digests, empty when there are none.
+    """
+    return set() if header is None else set(header.get("duplicate_chat_ids", ()))
 
 
 def _merge_headers(
@@ -341,7 +383,8 @@ def exported_chat_ids(path: Path) -> set[str]:
 
     Only an `exported` conversation that was not `truncated` counts. A `failed`
     one is retried because nothing was written for it, a `skipped` one was never
-    attempted at all, and a `truncated` one is known to be cut short.
+    attempted at all, a `truncated` one is known to be cut short, and one whose
+    title was shared in the last pass may be another conversation's by now.
 
     Args:
         path: Journal file, from :func:`journal_path`.
@@ -354,9 +397,12 @@ def exported_chat_ids(path: Path) -> set[str]:
     Raises:
         ValueError: If the journal is damaged before its final line.
     """
-    _, outcomes = read_journal(path)
+    header, outcomes = read_journal(path)
+    shared = _shared_ids(header)
     return {
         outcome["chat_id"]
         for outcome in outcomes
-        if outcome["outcome"] == "exported" and outcome["completeness"] != "truncated"
+        if outcome["outcome"] == "exported"
+        and outcome["completeness"] != "truncated"
+        and outcome["chat_id"] not in shared
     }

@@ -312,7 +312,7 @@ def manifest_from_journal(
         enumeration=header["enumeration"],
         sweeps=header["sweeps"],
         # Absent from a journal written before Sprint 013.
-        duplicate_titles=header.get("duplicate_titles", 0),
+        duplicate_titles=len(header.get("duplicate_chat_ids", ())),
     )
 
 

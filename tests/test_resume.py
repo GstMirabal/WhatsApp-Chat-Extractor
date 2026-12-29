@@ -284,8 +284,54 @@ def test_a_shared_title_reaches_the_manifest_and_the_exit_code(
         cli, "sweep_until_stable",
         lambda page, **kw: {
             "refs": refs_for(TITLES), "enumeration": "converged", "sweeps": 3,
-            "duplicate_titles": 1,
+            "duplicate_chat_ids": [pseudonymous_chat_id("Ana")],
         },
     )
     assert cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path)) == 3
     assert the_manifest(tmp_path)["duplicate_titles"] == 1
+
+
+def resume_over(
+    names: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> int:
+    """One pass over a chat list showing ``names``, repeats included."""
+    shared = {pseudonymous_chat_id(name) for name in names if names.count(name) > 1}
+    monkeypatch.setattr(
+        cli, "sweep_until_stable",
+        lambda page, **kw: {
+            "refs": refs_for(list(dict.fromkeys(names))), "enumeration": "converged",
+            "sweeps": 3, "duplicate_chat_ids": sorted(shared),
+        },
+    )
+    return cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path))
+
+
+def test_renaming_a_namesake_and_resuming_exports_both(
+    tmp_path: Path, browserless_run: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Gate 1 Q1: the digest of the shared title was already marked exported, so
+    the conversation that kept the title was skipped and the run exited 0."""
+    resume_over(["Ana", "Ana", "Caro"], tmp_path, monkeypatch)
+    browserless_run.clear()
+    assert resume_over(["Beto", "Ana", "Caro"], tmp_path, monkeypatch) == 0
+    assert browserless_run == [pseudonymous_chat_id("Beto"), pseudonymous_chat_id("Ana")]
+    browserless_run.clear()
+    assert resume_over(["Beto", "Ana", "Caro"], tmp_path, monkeypatch) == 0
+    assert browserless_run == []
+
+
+def test_a_run_that_dies_after_a_rename_is_not_whole(tmp_path: Path) -> None:
+    """The outcome recorded under the shared title must not stand in for the
+    conversation the second pass never reached."""
+    ana = pseudonymous_chat_id("Ana")
+    with open_journal(RUN_ID, data_dir=tmp_path) as handle:
+        for shared, done, count in [([ana], "Ana", 1), ([], "Ana B", 2)]:
+            write_header(
+                handle, run_id=RUN_ID, started_at=now(), chats_enumerated=count,
+                enumeration="converged", sweeps=3, duplicate_chat_ids=shared,
+            )
+            append_outcome(handle, exported(
+                pseudonymous_chat_id(done), index=0, message_count=1,
+                completeness="unproven", file=f"{done}.json",
+            ))
+    assert cli.cmd_recover(argparse.Namespace(run_id=RUN_ID, data_dir=tmp_path)) == 3

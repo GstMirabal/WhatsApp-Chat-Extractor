@@ -362,7 +362,7 @@ def _record_header(journal: RunJournal | None, enumerated: dict) -> None:
         chats_enumerated=len(enumerated["refs"]),
         enumeration=enumerated["enumeration"],
         sweeps=enumerated["sweeps"],
-        duplicate_titles=enumerated.get("duplicate_titles", 0),
+        duplicate_chat_ids=enumerated.get("duplicate_chat_ids", ()),
     )
 
 
@@ -614,11 +614,11 @@ def _warn_on_partial_enumeration(enumerated: dict) -> None:
     Args:
         enumerated: The `sweep_until_stable` result.
     """
-    if enumerated.get("duplicate_titles"):
+    if enumerated.get("duplicate_chat_ids"):
         logger.error(
             "%s title(s) belong to more than one conversation, and only one of "
             "each was exported. Rename the contacts so every title is unique, "
-            "then run again.", enumerated["duplicate_titles"],
+            "then resume this run.", len(enumerated["duplicate_chat_ids"]),
         )
     if enumerated["enumeration"] == ENUMERATION_CONVERGED:
         return

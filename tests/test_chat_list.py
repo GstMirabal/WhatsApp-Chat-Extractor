@@ -562,12 +562,12 @@ def test_two_conversations_with_one_title_are_reported() -> None:
     """They share a digest, so one of them is never exported; nothing said so."""
     result = sweep_until_stable(FakePane(["Ana", "Ana", "Luis"]), settle_ms=0)
     assert len(result["refs"]) == 2
-    assert result["duplicate_titles"] == 1
+    assert result["duplicate_chat_ids"] == [pseudonymous_chat_id("Ana")]
 
 
 def test_a_list_that_reorders_reports_no_false_namesake() -> None:
     pane = ReorderingPane(titles(60), window=8, every=2)
-    assert sweep_until_stable(pane, settle_ms=0)["duplicate_titles"] == 0
+    assert sweep_until_stable(pane, settle_ms=0)["duplicate_chat_ids"] == []
 
 
 # --- a list that moved since it was enumerated (Sprint 013 F11) ---------------
@@ -593,6 +593,6 @@ def test_namesakes_first_seen_in_different_windows_are_reported() -> None:
         names = titles(20)
         names[5] = names[5 + second] = "Ana"
         pane = FakePane(names, window=8, client_height=10)
-        if sweep_until_stable(pane, settle_ms=0)["duplicate_titles"] != 1:
+        if not sweep_until_stable(pane, settle_ms=0)["duplicate_chat_ids"]:
             missed.append(second)
     assert missed == []
