@@ -8,6 +8,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+### Changed
+
+- `fa51c9a`: refresh the bridge locks to the `v0.11.0` tip (reconciled in `#013`).
+- `bc61109`: bump `actions/setup-python` from 5 to 7 (reconciled in `#013`).
+- `794bffa`: bump `actions/checkout` from 4 to 7 (reconciled in `#013`).
+- `c5ea125`: record the public-repository actions as applied in
+  `docs/PLATFORM_HARDENING.md` (reconciled in `#013`).
+
 ## [0.11.0] - 2026-09-16
 
 ### Added
