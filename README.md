@@ -159,6 +159,7 @@ with `--limit 3` to see it work before committing to a full run.
 | `--write-index` | off | **Writes real conversation names to disk.** See below. |
 | `--settle-ms` | `1200` | Wait after each chat-list scroll. Raise it on a slow connection. |
 | `--resume` | none | Continue an earlier run by its `run_id`: re-enumerates the chat list from scratch and steps over the conversations that run's journal already exported, except the truncated ones. See *Resuming a crashed run*, below. |
+| `--renamed` | off | With `--resume`: states that you renamed the contacts reported as sharing a title, so their chats are exported again. |
 
 **A full run is long.** Measured on 2026-08-31 against an account with 910
 conversations: enumeration took about 3 minutes, and each conversation then took
@@ -174,7 +175,8 @@ with its reason and the run continues; only losing the WhatsApp session aborts.
 The command exits `0` only when the run is whole. It exits `3` when the chat list
 was not fully read, a conversation failed or was `truncated`, or two
 conversations share a title (`duplicate_titles`): `chat_id` follows the title, so
-only one of them is exported until you rename a contact and resume the run.
+only one of them is exported until you rename a contact and resume the run with
+`--resume <run_id> --renamed`. Without `--renamed` it stays at `3`.
 
 The manifest carries **no names**:
 
