@@ -53,7 +53,7 @@ Exit codes to check (`README.md` § Usage / `commands.py::_run_exit_code`):
 | Exit | Meaning | What to do |
 | :--- | :--- | :--- |
 | `0` | Enumeration converged, nothing failed or was truncated, no two chats share a title | Nothing — the run is whole |
-| `3` | Enumeration didn't converge, a chat failed or was `truncated`, fewer chats landed than were enumerated, or `duplicate_titles` is above 0 | Resume it (below). For `duplicate_titles`, rename a contact first |
+| `3` | Enumeration didn't converge, a chat failed or was `truncated`, fewer chats landed than were enumerated, or `duplicate_titles` is above 0 | Resume it (below). For `duplicate_titles`, rename a contact first: the resume then exports both chats again |
 | *process killed / crashed, no exit at all* | Something ended the run outright (e.g. a lost WhatsApp session) | Resume it (below) — the journal already has everything the run got to before it died |
 
 **If every chat is `truncated` with `stopped_reason: "no_messages"`**, resuming
