@@ -23,7 +23,7 @@ over a corpus with a hole in it, and one in which it could not build a corpus.
 
 | # | Decision | Consequence accepted |
 | :--- | :--- | :--- |
-| D1 | A harvest that reads no message stops as `no_messages`, which is `truncated` | A conversation that really is empty makes its run exit `3` and is retried on every resume |
+| D1 | A harvest that seems to reach the top having read no message stops as `no_messages`, which is `truncated`. Any other stop is `truncated` already and keeps its reason | A conversation that really is empty makes its run exit `3` and is retried on every resume |
 | D2 | `export-all` exits `3` when any conversation is `truncated`, and `--resume` retries it | An export is replaced only by another export, and by a `truncated` one only when that holds no fewer messages |
 | D3 | The journal header records the `chat_id` of each shared title and the manifest their number, `duplicate_titles`, which makes the run exit `3` | It is a lower bound. Two namesakes that never share a rendered window are not seen. The remedy is renaming a contact and resuming: both conversations are then exported again |
 | D4 | `consolidate` reads the files one run manifest names: `--from-manifest`, or the newest | After a `--limit 3` run the default corpus holds 3 conversations. Files from `export-one` are in no manifest |
