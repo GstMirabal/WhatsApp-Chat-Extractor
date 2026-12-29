@@ -382,6 +382,9 @@ class _HarvestState:
     passes_used: int = 0
     reason: str | None = None
     panel_loading: bool = False
+    # Sticky: once one window shows the conversation is a group, it is a group in
+    # the windows that show no participant's picture too.
+    is_group: bool = False
 
 
 def _observe_and_decide(
@@ -459,10 +462,14 @@ def _one_pass(
     from whatsapp_chat_extractor.export_one import (
         at_chat_start,
         collect_visible_rows,
+        is_group_chat,
         scroll_one_pass,
     )
 
-    added = accumulator.add_pass(collect_visible_rows(page, chat_title=chat_title))
+    state.is_group = state.is_group or is_group_chat(page)
+    added = accumulator.add_pass(
+        collect_visible_rows(page, chat_title="" if state.is_group else chat_title)
+    )
     state.passes_used += 1
     if added:
         state.stall_count = 0

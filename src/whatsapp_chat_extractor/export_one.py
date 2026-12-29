@@ -104,6 +104,9 @@ TAIL_OUT_SELECTOR = '[data-testid="tail-out"], [data-icon="tail-out"]'
 TAIL_IN_SELECTOR = '[data-testid="tail-in"], [data-icon="tail-in"]'
 SPEAKER_LABEL_PATTERN = re.compile(r"^(?P<name>.+):$")
 PRE_PLAIN_NAME_PATTERN = re.compile(r"\]\s*(?P<name>.*?):\s*$")
+# Drawn beside other participants' messages, in groups only: the Sprint 006 probe
+# found it in two of five conversations (`DOM_PROBE_NOTES.md`, run 3).
+GROUP_CHAT_SELECTOR = '#main [data-testid="group-chat-profile-picture"]'
 CHAT_START_SELECTORS = (
     '#main [data-icon="lock-refreshed"]',
     '#main [data-testid="msg-system"] [data-icon="lock"]',
@@ -572,6 +575,20 @@ def at_chat_start(page: Page) -> bool:
     return _first_selector(page, CHAT_START_SELECTORS) is not None
 
 
+def is_group_chat(page: Page) -> bool:
+    """Whether the open conversation shows itself to be a group.
+
+    Args:
+        page: Page with an open conversation.
+
+    Returns:
+        bool: True when a participant's picture is rendered. False is not proof
+            of a one-to-one chat: a window holding only the operator's own
+            messages draws none.
+    """
+    return page.query_selector(GROUP_CHAT_SELECTOR) is not None
+
+
 def collect_visible_rows(page: Page, *, chat_title: str = "") -> list[HarvestedRow]:
     """Read the message rows currently in the DOM, each with a stable identity.
 
@@ -583,6 +600,8 @@ def collect_visible_rows(page: Page, *, chat_title: str = "") -> list[HarvestedR
     Args:
         page: Page with an open conversation.
         chat_title: Passed through for direction detection only; never stored.
+            Empty for a group, whose title is nobody's name: comparing a
+            participant's label with it would answer `me` for everyone.
 
     Returns:
         list[HarvestedRow]: Rows in document order (oldest first); empty if
