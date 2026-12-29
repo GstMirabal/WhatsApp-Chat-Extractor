@@ -249,8 +249,9 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
         path: Journal file, from :func:`journal_path`.
 
     Returns:
-        tuple: The header (None when the file is absent or empty) and the
-            outcomes in the order they were written.
+        tuple: The header (None when the file is absent or empty; merged by
+            :func:`_merge_headers` when the run was resumed) and the outcomes in
+            the order they were written.
 
     Raises:
         ValueError: If a line other than the last one cannot be read as a
@@ -268,10 +269,31 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
             _reject_or_warn(path, number, len(chunks))
             break
         if record.get("record") == RECORD_HEADER:
-            header = header if header is not None else record  # type: ignore[assignment]
+            header = _merge_headers(header, record)  # type: ignore[arg-type]
             continue
         outcomes.append(_as_outcome(record))
     return header, outcomes
+
+
+def _merge_headers(
+    first: JournalHeader | None, latest: JournalHeader
+) -> JournalHeader:
+    """What a run knows about itself once a resume has enumerated again.
+
+    The run started when its first pass did (`T-8`). The chat list is what the
+    latest pass saw: keeping the first enumeration would leave a run whose first
+    sweep did not converge reported as incomplete however often it was resumed.
+
+    Args:
+        first: The header merged so far, or None at the first one.
+        latest: The header just read.
+
+    Returns:
+        JournalHeader: ``latest`` with the ``started_at`` of ``first``.
+    """
+    if first is None:
+        return latest
+    return {**latest, "started_at": first["started_at"]}
 
 
 def _reject_or_warn(path: Path, number: int, total: int) -> None:

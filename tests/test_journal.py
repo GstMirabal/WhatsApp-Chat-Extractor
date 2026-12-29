@@ -284,3 +284,21 @@ def test_opening_an_intact_journal_changes_no_byte(tmp_path: Path) -> None:
     before = path.read_bytes()
     open_journal(RUN_ID, data_dir=tmp_path).close()
     assert path.read_bytes() == before
+
+
+def test_a_resume_replaces_the_enumeration_but_not_the_start(tmp_path: Path) -> None:
+    """Sprint 013 F6: a run resumed after an unconverged sweep could never be
+    reported whole, because the first header's verdict outlived the second."""
+    a_journal(tmp_path, three_outcomes())
+    with open_journal(RUN_ID, data_dir=tmp_path) as resumed:
+        write_header(
+            resumed, run_id=RUN_ID, started_at="2026-09-03T11:00:00Z",
+            chats_enumerated=5, enumeration="unconverged", sweeps=8,
+        )
+
+    header, _ = read_journal(journal_path(RUN_ID, data_dir=tmp_path))
+    assert header is not None
+    assert header["started_at"] == "2026-09-02T09:00:00Z"
+    assert (header["chats_enumerated"], header["enumeration"], header["sweeps"]) == (
+        5, "unconverged", 8,
+    )
