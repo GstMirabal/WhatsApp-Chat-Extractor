@@ -267,6 +267,7 @@ def sweep_chat_list(
     *,
     max_passes: int = DEFAULT_MAX_PASSES,
     settle_ms: int = DEFAULT_SETTLE_MS,
+    duplicated: set[str] | None = None,
 ) -> list[ChatRef]:
     """Every conversation in the list, in list order, discovered once each.
 
@@ -274,6 +275,8 @@ def sweep_chat_list(
         page: WhatsApp Web page showing the chat list.
         max_passes: Hard cap on scroll passes; guarantees termination.
         settle_ms: Wait after each scroll.
+        duplicated: Collects the digests that two rows of one window shared,
+            whether or not an earlier window had already shown one of them.
 
     Returns:
         list[ChatRef]: One entry per distinct conversation, in the order it was
@@ -288,7 +291,10 @@ def sweep_chat_list(
         digests, untitled = row_digests(page)
         if untitled:
             logger.warning("%s chat-list rows had no readable title", untitled)
-        added = [digest for digest in digests if digest not in seen]
+        counts = Counter(digests)
+        if duplicated is not None:
+            duplicated.update(digest for digest, n in counts.items() if n > 1)
+        added = [digest for digest in counts if digest not in seen]
         for digest in added:
             seen.add(digest)
             refs.append({"chat_id": digest, "index": len(refs)})
@@ -365,11 +371,10 @@ def _accumulate_one_sweep(
             conversations this sweep contributed that were not already known.
     """
     scroll_pane_to(page, 0, settle_ms=settle_ms)
-    found = sweep_chat_list(page, max_passes=max_passes, settle_ms=settle_ms)
+    found = sweep_chat_list(
+        page, max_passes=max_passes, settle_ms=settle_ms, duplicated=duplicated
+    )
     reached_bottom = sweep_reached_bottom(page)
-    # `sweep_chat_list` adds a digest twice only when one window held it twice.
-    counts = Counter(ref["chat_id"] for ref in found)
-    duplicated.update(chat_id for chat_id, count in counts.items() if count > 1)
     added = [ref["chat_id"] for ref in found if ref["chat_id"] not in seen]
     seen.update(dict.fromkeys(added))
     return reached_bottom, len(added)

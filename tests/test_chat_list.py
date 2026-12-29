@@ -583,3 +583,16 @@ def test_a_conversation_that_moved_out_of_the_hinted_window_is_found(
     ref: ChatRef = {"chat_id": pseudonymous_chat_id("Chat 020"), "index": 20}
     pane = FakePane(names, window=4)
     assert open_chat_by_digest(pane, ref, total=40, settle_ms=0) == "Chat 020"
+
+
+def test_namesakes_first_seen_in_different_windows_are_reported() -> None:
+    """Gate 1 Q2: windows overlap, so a pair can share one after either row was
+    already seen. Every pair a window can hold together must be counted."""
+    missed = []
+    for second in range(1, 8):
+        names = titles(20)
+        names[5] = names[5 + second] = "Ana"
+        pane = FakePane(names, window=8, client_height=10)
+        if sweep_until_stable(pane, settle_ms=0)["duplicate_titles"] != 1:
+            missed.append(second)
+    assert missed == []
