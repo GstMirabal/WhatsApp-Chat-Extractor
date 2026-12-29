@@ -90,6 +90,8 @@ reintento rompería `consolidate`.
 | 24 | `scripts/probe_chat_list.py` | F12 | — |
 | 25 | `scripts/probe_chat_start.py` | F12 | — |
 | 26 | `docs/decisions/ADR-0008-incomplete-runs-and-manifest-corpus.md` | Registrar D1, D2, F4, F8 y F9 | 17 |
+| 27 | `src/whatsapp_chat_extractor/session.py` | Gate 1 Q5: `data/` y el perfil se crean con `0700` también desde `login` | 21 |
+| 28 | `src/whatsapp_chat_extractor/__main__.py` | Gate 1 Q9: un error de Playwright sale por su clase, sin su mensaje | 17 |
 
 Cada corrección de código es un commit `fix(` separado con su test. Los ficheros
 con varios fallos reciben varios commits, en serie.
