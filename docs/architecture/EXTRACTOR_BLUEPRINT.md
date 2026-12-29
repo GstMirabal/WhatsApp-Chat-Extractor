@@ -88,7 +88,7 @@ Data model (schema v6, #009):
   `message_count`, `file` — one per conversation the sweep found
 - **JournalHeader** (`src/whatsapp_chat_extractor/journal.py`, journal schema
   v1, #009): `record`, `schema_version`, `run_id`, `started_at`,
-  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_titles` (#013) —
+  `chats_enumerated`, `enumeration`, `sweeps`, `duplicate_chat_ids` (#013) —
   written once per pass, the moment enumeration returns. The journal versions independently of both
   `ChatExport` and `RunManifest`: it is at v1
 
@@ -115,7 +115,7 @@ any conversation failed, was `truncated` or is missing from the manifest, or
 
 A Playwright error on one conversation is recorded as `failed` while the chat
 pane is still in the page; otherwise it ends the run. Only the error's class is
-recorded, because its message quotes page HTML.
+recorded, or logged when it ends the command, because its message quotes page HTML.
 
 ### Kind contract (ADR-0003, #005)
 
@@ -423,7 +423,10 @@ steps over the conversations `journal.exported_chat_ids` already found
 `exported`; the chat list is enumerated again from scratch, never read back
 from the journal. A `failed` or `skipped` outcome does not count as done, so a
 resumed run retries it, and since #013 neither does a `truncated` one. An
-`exported` outcome is replaced only by another `exported` one.
+`exported` outcome is replaced only by another `exported` one, and by a
+`truncated` one only when that holds no fewer messages (`commands._supersedes`).
+An outcome recorded while a title was shared is dropped by the first later pass
+that no longer finds it shared (`journal._drop_former_namesakes`).
 
 **A torn last line is mended before appending (#013).** `journal.mend_torn_tail`
 cuts an incomplete final record, or restores a missing newline, so a resumed run
@@ -467,7 +470,7 @@ than by reading the docstring — the pre-fix code computed the count in
 
 | Abort | Condition | Exit code |
 | :--- | :--- | :--- |
-| Unusable manifest | It has no `chats` list, or names a file that is not under `--data-dir` | `2`, `ValueError` naming the manifest |
+| Unusable manifest | It does not exist, has no `chats` list, or names a file that is not under `--data-dir` | `2`, `ValueError` naming the manifest |
 | Duplicate `chat_id` | Two input files carry the same `chat_id`, which needs a directory with no manifest | `2`, `ValueError` naming both files — never silently de-duplicated |
 | Wrong schema | An input file's `schema_version` is not `writers.SCHEMA_VERSION` (`6`) | `2`, `ValueError` naming the file and the schema found — a v5 file is rejected, never migrated |
 
