@@ -20,7 +20,7 @@ Program authority: [ADR-0001](../../decisions/ADR-0001-product-scope-whatsapp-we
 | P5 | 009 | **CLOSED (partial)** | Corpus confidence and run resilience. **Delivered**: append-only run journal, `run_id` threading, `manifest_from_journal`, `--resume`, the `recover` subcommand and corpus contract v6 — 19 of 19 units, QA `APPROVED`, Tester `RECORD`. **Carried to 010**: `§D5`'s second append-only title journal (no unit assigned) and `§D6`'s intent that `__main__.py` not grow (421 → 793 lines). Hotfix `H-003` bounded a spinner stall that cost 8.3 hours per affected conversation, found in production |
 | P6 | 010 | **CLOSED (partial)** | `wa-extract consolidate` folds every `data/chat_*.json` into one `data/corpus_<run_id>.ndjson`, verbatim, header-reconciled by construction after a Phase 7 fix. QA `RECORD` (two rounds), Tester `RECORD`. **Verified live against 1018 real files**: zero duplicate `chat_id`, exact provenance. **Found, not fixed at this sprint's close**: `T-8` — the manifest's `started_at` is its last `--resume` pass, not the run's true start; 56% of conversations predate it. Closed by Sprint 011. **Still carried at this sprint's close**: `§D5`, `§D6`, `T-2`, `KI-009-H` — the plan deliberately excluded them, this row previously did not say so. All four closed by Sprint 011 |
 | P7 | **011** | **CLOSED** | Backlog closure: every item carried from Sprints 009-010, bundled into one sprint by operator decision rather than opened individually. **Delivered**: `KI-009-H` (harvest wall-clock deadline — `deadline_seconds`, `STOP_DEADLINE`, `--deadline-seconds` — no longer blocks a fully unattended run); `T-8` (`journal.read_journal` now keeps the first `--resume` header, not the last); `§D6` (`cmd_*` handlers extracted into new `commands.py`, `__main__.py` 854→277 lines); `§D5` (`manifest.write_chat_index` retired for an append-only `chat_index_<run_id>.ndjson`); `T-2` (`_request_timezone`/`_confirm_timezone` covered). 13 of 13 Work-table units landed. QA `REJECTED`/`charter` (round 1, a `journal.py::read_journal` depth-4 regression the `T-8` fix itself introduced) → `APPROVED`/`none` (round 2, full re-audit); Tester `RECORD`/`testifying`, zero regressions (294 passed / 1 skipped → 316 passed / 1 skipped). **Carried**: the `--deadline-seconds` end-to-end coverage gap |
-| P8 | **013** | **CLOSED (live test pending)** | Debt closure: every defect of the 2026-12-29 audit (F1-F12), `ADR-0008`, pinned dependencies, owner-only files. QA `APPROVED` in round 4, Tester `RECORD`. Nothing in it has run against the real WhatsApp Web |
+| P8 | **013** | **CLOSED** | Debt closure: every defect of the 2026-12-29 audit (F1-F12), `ADR-0008`, pinned dependencies, owner-only files. QA `APPROVED` in round 4, Tester `RECORD`. Accepted by the operator without a live test |
 | — | — | OUT OF REPO | AI analysis (solicitudes, sentimiento), learning server, bot |
 
 **The product scope is complete.** P0 through P3b are closed and `wa-extract
@@ -288,11 +288,12 @@ status: `docs/sprints/013-backend-extractor/IMPLEMENTATION_PLAN.md`.
 
 | Item | What is left |
 | :--- | :--- |
-| Live test | `export-all --limit 3`, `--resume` and `consolidate` against WhatsApp Web, with a group and a quoted reply. Stop if chats with visible messages come out `truncated` |
+| Live test | Closed on 2026-12-29: the operator accepted the sprint without running it. No export has been completed with this code |
 | T2-1 | A truncated chat that later shrinks keeps its run at exit `3`; warn and suggest a new run |
 | T2-2 | `consolidate` does not say that a newer run died without a manifest |
 | T2-3 | The RUNBOOK exit table omits `1` and `2` |
 | T2-4 | A logout that raises no Playwright error records every remaining chat as failed instead of ending the run |
+| T2-5 | When the browser window closes before WhatsApp Web loads, the error speaks of a timeout and an empty run journal is left behind |
 | History cleanup | Done on 2026-12-29: see `docs/PLATFORM_HARDENING.md` |
 
 ---
