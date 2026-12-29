@@ -38,6 +38,7 @@ from whatsapp_chat_extractor.export_one import open_chat_by_query
 from whatsapp_chat_extractor.history import (
     COMPLETENESS_TRUNCATED,
     COMPLETENESS_UNPROVEN,
+    STOP_NO_MESSAGES,
     harvest_history,
 )
 from whatsapp_chat_extractor.journal import (
@@ -210,6 +211,14 @@ def report_completeness(harvest: dict) -> int:
     Returns:
         int: ``0`` unless the harvest was truncated.
     """
+    if harvest["stopped_reason"] == STOP_NO_MESSAGES:
+        logger.error(
+            "No message was read in %s passes. Either the conversation is empty "
+            "or WhatsApp Web changed its page and MESSAGE_ROW_SELECTORS in "
+            "export_one.py no longer match.",
+            harvest["passes_used"],
+        )
+        return EXIT_INCOMPLETE
     if harvest["completeness"] == COMPLETENESS_TRUNCATED:
         logger.error(
             "Truncated export: the harvest ended at %s passes (%s) before the "
