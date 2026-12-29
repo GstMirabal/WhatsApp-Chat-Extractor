@@ -175,9 +175,9 @@ invierte en el mismo commit. `test_a_journal_with_two_resume_headers_keeps_the_f
 
 Detener el sprint y volver a Planning si ocurre algo de esto:
 
-- F1 no puede distinguir un fallo de un chat de una sesión perdida.
-- La prueba real muestra que F3 marca como `truncated` chats con mensajes visibles.
-- Algún fichero existente en `data/` tendría que reescribirse.
+1. F1 no puede distinguir un fallo de un chat de una sesión perdida.
+2. La prueba real muestra que F3 marca como `truncated` chats con mensajes visibles.
+3. Algún fichero existente en `data/` tendría que reescribirse.
 
 ## Approval — `triple_lock` lock 1
 

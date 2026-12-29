@@ -21,6 +21,7 @@
 | A | 5-12 | Reconciliation, configuration, pinned dependencies | ✅ done |
 | B | 13-17, 21-25 | F1 to F12 | ✅ done |
 | C | 18-20, 26 | Documentation | ✅ done |
+| Phase 8 (Sprint Closeout) | — | `host_term_scan`: not run: no outbox. `NOTICE.md`: nothing vendored, no change needed | 🟡 see `PHASE_REGISTER.md` |
 
 ## Double-Gate
 
@@ -72,6 +73,42 @@ before this sprint. That export ran the earlier code, so nothing changed here ha
 run against the real page. Open until then: the plan's second abort criterion
 (chats with visible messages marked `truncated`), false `duplicate_titles`, group
 detection, and Playwright 1.66.1.
+
+### Abort criteria
+
+The criteria of the plan were bullets; the close numbered them because
+`check_plan_closure.py` reads numbered items. Their text did not change.
+
+| Criterion | Command | Exit | Observation |
+| :--- | :--- | :--- | :--- |
+| 1 | `pytest tests/test_export_all.py -k browser` | 0 | Not met: a Playwright error is told apart from a lost session. A logout that raises no Playwright error is not (T2-4, also at base) |
+| 2 | `pytest tests/test_no_messages.py` | 0 | **Not settled**: simulated pages only. The live test that decides it was not run |
+| 3 | `pytest tests/test_journal.py -k intact` | 0 | Not met: an intact journal keeps every byte, and the tester read files written by the base code with no migration |
+
+### Plan results
+
+| Section | Row | Check | Result |
+| :--- | :--- | :--- | :--- |
+| Tests | 1 | F1 timeout: `test_a_browser_timeout_on_one_chat_does_not_end_the_run` | passed |
+| Tests | 2 | F1 session lost: `test_a_browser_error_with_the_session_gone_ends_the_run` | passed |
+| Tests | 3 | F1 reason text: `test_a_browser_error_is_reported_without_its_message` | passed |
+| Tests | 4 | F2 torn journal: `test_a_torn_journal_can_be_resumed_and_read_back` | passed |
+| Tests | 5 | F3 no message rows: `test_a_page_with_no_message_rows_is_truncated_and_exits_incomplete` | passed |
+| Tests | 6 | F4 truncated chat: `test_a_truncated_chat_alone_makes_the_run_incomplete` | passed |
+| Tests | 7 | F5 limit: `test_a_limit_does_not_record_an_exported_chat_as_skipped` | passed |
+| Tests | 8 | F6 second header: `test_a_resume_replaces_the_enumeration_but_not_the_start` | passed |
+| Tests | 9 | F7 two runs: `test_two_runs_of_one_chat_consolidate_the_newest_run` | passed |
+| Tests | 10 | F4 failed retry: `test_a_failed_retry_keeps_the_truncated_export` | passed |
+| Tests | 11 | F8 group sender: `test_a_group_participant_is_never_recorded_as_me` | passed |
+| Tests | 12 | F9 shared title: `test_two_conversations_with_one_title_are_reported` | passed |
+| Tests | 13 | F10 modes: `test_every_file_and_the_new_directory_are_owner_only` | passed |
+| Tests | 14 | F11 moved chat: `test_a_conversation_that_moved_out_of_the_hinted_window_is_found` | passed |
+| Verification | 1 | `pytest -q`, run in parallel parts with the pinned dependencies | 379 passed, 1 skipped (Chromium cannot start in the sandbox) |
+| Verification | 2 | `ruff check .` | exit 0 |
+| Verification | 3 | `detect_drift.py` | exit 0 |
+| Verification | 4 | contact-name `git grep` | exit 1, no results |
+| Verification | 5 | `git check-ignore --no-index` | exit 1, no results |
+| Verification | 6 | Live `export-all --limit 3`, `--resume`, `consolidate` | NOT RUN: deferred by the human on 2026-12-29 |
 
 ### Remediation notes
 
