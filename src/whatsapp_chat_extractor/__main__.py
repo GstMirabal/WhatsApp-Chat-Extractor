@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import traceback
 from pathlib import Path
 
 from whatsapp_chat_extractor.chat_list import (
@@ -272,6 +273,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     except RuntimeError as exc:
         logger.error("%s", exc)
+        return 1
+    except Exception as exc:
+        # Recognised by module, because importing Playwright here would make
+        # `recover` and `consolidate` need it (`§D4`).
+        if not type(exc).__module__.startswith("playwright."):
+            raise
+        # Where it failed and never the message, which quotes the page's HTML:
+        # people's names, in a log the RUNBOOK sends to /tmp.
+        frames = "".join(traceback.format_tb(exc.__traceback__))
+        logger.error("Browser error: %s\n%s", type(exc).__name__, frames)
         return 1
 
 
