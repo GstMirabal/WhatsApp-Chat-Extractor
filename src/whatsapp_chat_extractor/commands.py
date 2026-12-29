@@ -441,6 +441,8 @@ def _export_every_chat(
         outcomes.append(outcome)
         _record_outcome(journal, outcome)
     for ref in refs[len(targets):]:
+        if ref["chat_id"] in done:
+            continue
         beyond = skipped(ref["chat_id"], index=ref["index"], reason="beyond --limit")
         outcomes.append(beyond)
         _record_outcome(journal, beyond)

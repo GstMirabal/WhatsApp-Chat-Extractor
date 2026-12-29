@@ -261,3 +261,16 @@ def test_a_failed_retry_keeps_the_truncated_export(
     manifest = the_manifest(tmp_path)
     assert manifest["chats"][0]["file"] == "first_0.json"
     assert manifest["counts"]["exported"] == 3
+
+
+def test_a_limit_does_not_record_an_exported_chat_as_skipped(
+    tmp_path: Path, browserless_run: list[str]
+) -> None:
+    """Sprint 013 F5: the chat list reorders between passes, so a chat exported
+    by the first can sit beyond `--limit` in the second."""
+    path = write_prior_pass(tmp_path, TITLES)
+    cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path, limit=1))
+    lines = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    skipped_ids = [r["chat_id"] for r in lines if r.get("outcome") == "skipped"]
+    assert skipped_ids == [pseudonymous_chat_id("Caro")]
+    assert the_manifest(tmp_path)["counts"]["exported"] == 2
