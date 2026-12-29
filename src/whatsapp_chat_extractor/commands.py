@@ -54,6 +54,7 @@ from whatsapp_chat_extractor.journal import (
 )
 from whatsapp_chat_extractor.manifest import (
     OUTCOME_FAILED,
+    REASON_NOT_REACHED,
     append_chat_index_entry,
     exported,
     failed,
@@ -366,6 +367,7 @@ def _record_header(journal: RunJournal | None, enumerated: dict) -> None:
         sweeps=enumerated["sweeps"],
         duplicate_chat_ids=enumerated.get("duplicate_chat_ids", ()),
         renamed=journal.renamed,
+        enumerated_chat_ids=[ref["chat_id"] for ref in enumerated["refs"]],
     )
     # Said now as well as at the end, which a run that dies never reaches.
     _warn_on_shared_titles(len(enumerated.get("duplicate_chat_ids", ())))
@@ -524,7 +526,7 @@ def _export_all_session(args: argparse.Namespace, journal: RunJournal) -> tuple:
             context.close()
 
 
-def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
+def _manifest_from_journal_file(path: Path) -> dict:
     """Rebuild a run manifest from the journal on disk.
 
     Read back from the file rather than assembled from memory, so the manifest
@@ -533,12 +535,11 @@ def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
 
     Args:
         path: The run's journal, from ``journal.journal_path``.
-        enumerated_refs: Conversations a live enumeration found, so the ones the
-            journal never reached are recorded as `skipped`. Empty when there
-            was no enumeration — `recover` has no browser to make one with.
 
     Returns:
-        dict: A ``RunManifest``.
+        dict: A ``RunManifest``. The conversations the latest pass listed and
+            no pass reached are in it as `skipped`, unless the journal predates
+            Sprint 013 and only counted them.
 
     Raises:
         RuntimeError: If the journal holds no header, which means the run it
@@ -552,7 +553,26 @@ def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
             "enumeration and sweeps are unknown and the manifest cannot be "
             "rebuilt from it"
         )
-    return manifest_from_journal(header, standing_outcomes(outcomes), enumerated_refs)
+    refs = [
+        {"chat_id": chat_id, "index": index}
+        for index, chat_id in enumerate(header.get("enumerated_chat_ids", ()))
+    ]
+    return manifest_from_journal(header, standing_outcomes(outcomes), refs)
+
+
+def _count_not_reached(manifest: dict) -> int:
+    """How many conversations the run listed and never got to.
+
+    Args:
+        manifest: A ``RunManifest``.
+
+    Returns:
+        int: Those named as not reached, plus those a journal from before
+            Sprint 013 can only count. The count alone is not enough: an outcome
+            for a conversation that has since left the list hides one.
+    """
+    named = sum(chat.get("reason") == REASON_NOT_REACHED for chat in manifest["chats"])
+    return named + max(0, manifest["chats_enumerated"] - len(manifest["chats"]))
 
 
 def _run_exit_code(manifest: dict) -> int:
@@ -564,9 +584,9 @@ def _run_exit_code(manifest: dict) -> int:
     Returns:
         int: ``0`` only when the enumeration converged, nothing failed, no
             conversation was cut short or hidden behind a namesake
-            (`ADR-0008`), and every enumerated conversation has an entry. ``3`` otherwise — a run
-            that recorded fewer conversations than it enumerated stopped early,
-            and reporting success for it is what the journal exists to prevent.
+            (`ADR-0008`), and every enumerated conversation was reached. ``3``
+            otherwise — reporting success for a run that stopped early is what
+            the journal exists to prevent.
     """
     if manifest["enumeration"] != ENUMERATION_CONVERGED:
         return EXIT_INCOMPLETE
@@ -576,7 +596,7 @@ def _run_exit_code(manifest: dict) -> int:
         return EXIT_INCOMPLETE
     if manifest.get("duplicate_titles"):
         return EXIT_INCOMPLETE
-    if len(manifest["chats"]) < manifest["chats_enumerated"]:
+    if _count_not_reached(manifest):
         return EXIT_INCOMPLETE
     return 0
 
@@ -651,7 +671,7 @@ def cmd_export_all(args: argparse.Namespace) -> int:
         )
         _, enumerated, _ = _export_all_session(args, journal)
 
-    manifest = _manifest_from_journal_file(path, enumerated["refs"])
+    manifest = _manifest_from_journal_file(path)
     print(write_manifest(manifest, data_dir=args.data_dir, run_id=run_id))
     _warn_on_shared_titles(manifest["duplicate_titles"])
     _warn_on_partial_enumeration(enumerated)
@@ -669,16 +689,15 @@ def cmd_recover(args: argparse.Namespace) -> int:
         RuntimeError: If the journal is absent or holds no header record.
     """
     path = journal_path(args.run_id, args.data_dir)
-    manifest = _manifest_from_journal_file(path, [])
+    manifest = _manifest_from_journal_file(path)
     print(write_manifest(manifest, data_dir=args.data_dir, run_id=args.run_id))
     _warn_on_shared_titles(manifest["duplicate_titles"])
-    unrecorded = manifest["chats_enumerated"] - len(manifest["chats"])
-    if unrecorded > 0:
+    not_reached = _count_not_reached(manifest)
+    if not_reached:
         logger.warning(
-            "%s of the %s conversations this run enumerated have no line in the "
-            "journal and cannot be named: the journal records what was done, "
-            "never what the chat list held. Re-run export-all --resume %s to "
-            "reach them.", unrecorded, manifest["chats_enumerated"], args.run_id,
+            "%s of the %s conversations this run enumerated were never reached. "
+            "Re-run export-all --resume %s to export them.",
+            not_reached, manifest["chats_enumerated"], args.run_id,
         )
     return _run_exit_code(manifest)
 

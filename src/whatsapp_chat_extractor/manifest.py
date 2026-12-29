@@ -74,6 +74,8 @@ OUTCOME_FAILED = "failed"
 # Enumerated, never attempted: the run ended before reaching it. Distinct from
 # `failed`, because nothing was tried and nothing is known about it.
 OUTCOME_SKIPPED = "skipped"
+# The reason of a skip nobody chose, as opposed to `beyond --limit`.
+REASON_NOT_REACHED = "run ended before this conversation"
 
 
 class ChatOutcome(TypedDict):
@@ -262,7 +264,7 @@ def _with_reconstructed_skips(
                 skipped(
                     ref["chat_id"],
                     index=ref["index"],
-                    reason="run ended before this conversation",
+                    reason=REASON_NOT_REACHED,
                 )
             )
     return reconstructed

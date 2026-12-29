@@ -67,6 +67,7 @@ class JournalHeader(TypedDict):
     sweeps: int
     duplicate_chat_ids: list[str]
     renamed: bool
+    enumerated_chat_ids: list[str]
 
 
 def journal_path(run_id: str, data_dir: Path | None = None) -> Path:
@@ -172,6 +173,7 @@ def write_header(
     sweeps: int,
     duplicate_chat_ids: Iterable[str] = (),
     renamed: bool = False,
+    enumerated_chat_ids: Iterable[str] = (),
 ) -> None:
     """Record what the enumeration found, before the first conversation opens.
 
@@ -191,6 +193,9 @@ def write_header(
         duplicate_chat_ids: Digests that two conversations were seen to share.
         renamed: Whether the operator states that every title an earlier pass
             saw shared has been made unique since.
+        enumerated_chat_ids: Every digest the sweep found, in list order, so
+            that a journal read without a browser can say which conversations
+            were never reached and not only how many.
 
     Raises:
         OSError: If the write or the sync fails.
@@ -205,6 +210,7 @@ def write_header(
         "sweeps": sweeps,
         "duplicate_chat_ids": list(duplicate_chat_ids),
         "renamed": renamed,
+        "enumerated_chat_ids": list(enumerated_chat_ids),
     }
     _append_record(handle, dict(header))
 
@@ -265,7 +271,7 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
         tuple: The header (None when the file is absent or empty; merged by
             :func:`_merge_headers` when the run was resumed) and the outcomes in
             the order they were written, less the ones a later pass made
-            meaningless (:func:`_drop_former_namesakes`).
+            meaningless (:func:`_drop_former_namesakes`, and every skip).
 
     Raises:
         ValueError: If a line other than the last one cannot be read as a
@@ -284,6 +290,9 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
             break
         if record.get("record") == RECORD_HEADER:
             outcomes = _drop_former_namesakes(outcomes, header, record)  # type: ignore[arg-type]
+            # A skip only says that one pass did not get to a conversation, and
+            # a new pass is about to say it for itself.
+            outcomes = [o for o in outcomes if o["outcome"] != "skipped"]
             header = _merge_headers(header, record)  # type: ignore[arg-type]
             continue
         outcomes.append(_as_outcome(record))
