@@ -97,7 +97,8 @@ field name, which is why the boolean was replaced
 
 3. **Install the package and its browser**
    ```bash
-   .venv/bin/pip install -e ".[dev]"
+   .venv/bin/pip install -r requirements-dev.txt
+   .venv/bin/pip install --no-deps -e .
    .venv/bin/playwright install chromium
    ```
 
@@ -157,7 +158,8 @@ with `--limit 3` to see it work before committing to a full run.
 | `--limit` | `0` (all) | Export only the first N chats. The rest are recorded as `skipped`, never omitted. |
 | `--write-index` | off | **Writes real conversation names to disk.** See below. |
 | `--settle-ms` | `1200` | Wait after each chat-list scroll. Raise it on a slow connection. |
-| `--resume` | none | Continue an earlier run by its `run_id`: re-enumerates the chat list from scratch and steps over the conversations that run's journal already exported. See *Resuming a crashed run*, below. |
+| `--resume` | none | Continue an earlier run by its `run_id`: re-enumerates the chat list from scratch and steps over the conversations that run's journal already exported, except the truncated ones. See *Resuming a crashed run*, below. |
+| `--renamed` | off | With `--resume`: states that you renamed the contacts reported as sharing a title, so their chats are exported again. |
 
 **A full run is long.** Measured on 2026-08-31 against an account with 910
 conversations: enumeration took about 3 minutes, and each conversation then took
@@ -170,6 +172,12 @@ make visible.
 One conversation failing does not end the run. It is recorded in the manifest
 with its reason and the run continues; only losing the WhatsApp session aborts.
 
+The command exits `0` only when the run is whole. It exits `3` when the chat list
+was not fully read, a conversation failed or was `truncated`, or two
+conversations share a title (`duplicate_titles`): `chat_id` follows the title, so
+only one of them is exported until you rename a contact and resume the run with
+`--resume <run_id> --renamed`. Without `--renamed` it stays at `3`.
+
 The manifest carries **no names**:
 
 ```json
@@ -180,6 +188,7 @@ The manifest carries **no names**:
   "chats_enumerated": 910,
   "enumeration": "converged",
   "sweeps": 3,
+  "duplicate_titles": 0,
   "counts": { "exported": 3, "failed": 0, "skipped": 907,
               "proven": 0, "unproven": 3, "truncated": 0, "messages": 129 },
   "chats": [
@@ -214,7 +223,7 @@ continue it instead of starting over:
 
 The chat list is enumerated again from scratch (never trusted from the
 journal), and every conversation the journal already marks `exported` is
-stepped over. To rebuild the run's manifest without opening a browser at all
+stepped over, unless it was `truncated`: those are tried again. To rebuild the run's manifest without opening a browser at all
 — useful right after a crash, before deciding whether to resume —
 `recover` reads the journal alone:
 
@@ -224,15 +233,16 @@ stepped over. To rebuild the run's manifest without opening a browser at all
 
 ### Building one corpus (`consolidate`)
 
-Joins every per-conversation `data/chat_*.json` from one run into a single
-NDJSON file for a downstream reader, picking the newest run manifest under
-`--data-dir` unless told otherwise:
+Joins the files one run exported into a single NDJSON file for a downstream
+reader. The run is the one with the newest manifest under `--data-dir` unless
+told otherwise, so after a `--limit 3` trial the corpus holds 3 conversations:
 
 ```bash
 .venv/bin/wa-extract consolidate
 ```
 
-`--from-manifest <path>` names the source run explicitly; `--out <path>`
+`--from-manifest <path>` picks another run. With no manifest at all, every
+`chat_*.json` is joined, and a conversation exported twice is an error; `--out <path>`
 overrides the default `<data-dir>/corpus_<run-id>.ndjson`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
@@ -250,11 +260,11 @@ overrides the default `<data-dir>/corpus_<run-id>.ndjson`.
   "completeness": "unproven",
   "stopped_reason": "stalled",
   "passes_used": 214,
-  "source_locale": "es-AR",
+  "source_locale": "es-ES",
   "source_timezone": "America/Argentina/Buenos_Aires",
   "messages": [
     { "message_id": "b21b3a7f...", "sender": "contact",
-      "timestamp": "18:29, 28/8/2026", "timestamp_iso": "2026-08-28T18:29:00-03:00",
+      "timestamp": "18:29, 28/8/2026", "timestamp_iso": "2026-08-28T18:29",
       "body": "¿lo tienes?", "kind": "text", "order": 137 }
   ]
 }
@@ -276,7 +286,7 @@ original `sender`/`timestamp` fields, additive since v6
 | :--- | :--- |
 | `proven` | A start-of-conversation marker was seen. The whole history is here. |
 | `unproven` | The panel stopped producing history and nothing indicated more was coming. Almost certainly the whole chat — but inferred, not proven. |
-| `truncated` | The harvest ended before the conversation did. Raise `--max-passes`. |
+| `truncated` | The harvest ended before the conversation did; `stopped_reason` says why. For `max_passes`, raise `--max-passes`. `no_messages` means nothing was read: the chat is empty, or WhatsApp Web changed its page. |
 
 **`proven` has never been produced.** Five conversations were measured across two
 runs and no start marker appeared in any of them, so `unproven` is the normal,
@@ -287,7 +297,9 @@ marker, the export must be able to say so.
 is **derived** from `completeness == "proven"` and is therefore always `false`
 today — which is exactly why `completeness` replaced it.
 
-`sender` is a role — `me`, `contact` or `unknown` — never a name. `kind` is
+`sender` is a role — `me`, `contact` or `unknown` — never a name. In a group,
+every other member is `contact`, and a message whose side WhatsApp does not draw
+is `unknown`. `kind` is
 mandatory on every message and is one of:
 
 | `kind` | Meaning | `body` |
@@ -314,7 +326,7 @@ This repository handles a real person's conversations. Four rules are enforced
 in code, not by convention:
 
 1. **`data/` is never committed.** It is gitignored and CI fails if a chat
-   export appears in a commit.
+   export appears in a commit. New files there are readable only by your user.
 2. **No contact name is written to disk unless you ask for it.** `chat_id` is a
    digest of the chat title; the title itself is hashed and dropped. The one
    exception is `export-all --write-index`, which is off by default and named

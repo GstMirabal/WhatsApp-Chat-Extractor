@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+import traceback
 from pathlib import Path
 
 from whatsapp_chat_extractor.chat_list import (
@@ -163,6 +164,13 @@ def _add_export_all(sub: argparse._SubParsersAction) -> None:
              "again from scratch, never taken from the journal",
     )
     export_all.add_argument(
+        "--renamed", action="store_true",
+        help="With --resume: state that you renamed the contacts the run "
+             "reported as sharing a title, so their chats are exported again. "
+             "Without it the run stays incomplete, because the chat list alone "
+             "cannot show that a title was made unique",
+    )
+    export_all.add_argument(
         "--timezone", default="", metavar="IANA_ZONE",
         help="Ask the browser to render its clocks in this zone, e.g. "
              "Europe/Madrid. Each export records the zone the page actually "
@@ -221,7 +229,8 @@ def _add_consolidate(sub: argparse._SubParsersAction) -> None:
     """
     consolidate = sub.add_parser(
         "consolidate",
-        help="Join data/chat_*.json into one NDJSON corpus. Opens no browser",
+        help="Join one run's chat_*.json files into one NDJSON corpus. Opens no "
+             "browser",
     )
     consolidate.add_argument(
         "--data-dir", type=Path, default=DEFAULT_DATA_DIR,
@@ -230,8 +239,9 @@ def _add_consolidate(sub: argparse._SubParsersAction) -> None:
     )
     consolidate.add_argument(
         "--from-manifest", type=Path, default=None,
-        help="Name the source run from this manifest path explicitly, instead "
-             "of picking the newest run_manifest_*.json under --data-dir",
+        help="Join the files this run manifest names, instead of those of the "
+             "newest run_manifest_*.json under --data-dir. With no manifest at "
+             "all, every chat_*.json is joined",
     )
     consolidate.add_argument(
         "--out", type=Path, default=None,
@@ -270,6 +280,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     except RuntimeError as exc:
         logger.error("%s", exc)
+        return 1
+    except Exception as exc:
+        # Recognised by module, because importing Playwright here would make
+        # `recover` and `consolidate` need it (`§D4`).
+        if not type(exc).__module__.startswith("playwright."):
+            raise
+        # Where it failed and never the message, which quotes the page's HTML:
+        # people's names, in a log the RUNBOOK sends to /tmp.
+        frames = "".join(traceback.format_tb(exc.__traceback__))
+        logger.error("Browser error: %s\n%s", type(exc).__name__, frames)
         return 1
 
 

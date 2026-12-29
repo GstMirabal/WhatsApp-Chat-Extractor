@@ -9,9 +9,11 @@ verbatim.
 
 Consolidation is a union, never a transform (`ADR-0007` D3): no field is
 flattened, dropped or recomputed, and the pseudonymous `chat_id` is passed
-through untouched (`ADR-0001`). A `chat_id` that appears in two input files is a
-conflict the operator must resolve, so it aborts with a named error rather than
-being silently de-duplicated (`§D5`). An input that is not schema v6 aborts the
+through untouched (`ADR-0001`). Which files belong to the corpus
+is decided by the run manifest (`ADR-0008`): repeated runs leave several files
+for one conversation, and the manifest names the one its run kept. Without a
+manifest every file is read, and a `chat_id` that appears in two of them aborts
+with a named error rather than being silently de-duplicated (`§D5`). An input that is not schema v6 aborts the
 same way (`§D6`).
 
 The module imports no browser: reading JSON files and writing one is work a
@@ -25,7 +27,11 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from whatsapp_chat_extractor.writers import SCHEMA_VERSION
+from whatsapp_chat_extractor.writers import (
+    SCHEMA_VERSION,
+    ensure_private_dir,
+    write_private_text,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -99,14 +105,54 @@ def _register_chat_id(chat_id: str, filename: str, seen: dict[str, str]) -> None
     seen[chat_id] = filename
 
 
-def read_chat_files(data_dir: Path) -> list[dict]:
-    """Load every ``chat_*.json`` under ``data_dir`` in a stable order.
+def _manifest_chat_paths(manifest: Path, data_dir: Path) -> list[Path]:
+    """The export files one run kept, as its manifest names them.
+
+    Args:
+        manifest: A ``run_manifest_*.json`` path.
+        data_dir: Directory holding the export files.
+
+    Returns:
+        list[Path]: One path per ``exported`` conversation.
+
+    Raises:
+        ValueError: If the manifest has no ``chats`` list, or names a file that
+            is not under ``data_dir``. A corpus missing a conversation its own
+            manifest claims must not be written as if it were whole.
+            Also if the manifest itself does not exist.
+        OSError: If the manifest cannot be read.
+    """
+    if not manifest.is_file():
+        raise ValueError(f"{manifest} is not a file")
+    record = json.loads(manifest.read_text(encoding="utf-8"))
+    if not isinstance(record, dict) or not isinstance(record.get("chats"), list):
+        # ValueError, not TypeError: `cmd_consolidate` turns it into exit 2.
+        raise ValueError(f"{manifest.name} has no chats list")  # noqa: TRY004
+    paths = [
+        data_dir / Path(chat["file"]).name
+        for chat in record["chats"]
+        if chat["outcome"] == "exported"
+    ]
+    missing = [path.name for path in paths if not path.is_file()]
+    if missing:
+        raise ValueError(
+            f"{manifest.name} names {len(missing)} file(s) that are not in "
+            f"{data_dir}, the first being {missing[0]}"
+        )
+    return paths
+
+
+def read_chat_files(data_dir: Path, manifest: Path | None = None) -> list[dict]:
+    """Load the export files of one run, or every one, in a stable order.
 
     Files are read in ascending filename order so the corpus body is
     reproducible between runs.
 
     Args:
         data_dir: Directory holding the per-conversation export files.
+        manifest: The run whose files to read, from :func:`select_manifest`.
+            ``None`` reads every ``chat_*.json``, which is only unambiguous
+            while no conversation was exported twice.
 
     Returns:
         list[dict]: One parsed export per file, in filename order, each with
@@ -114,10 +160,18 @@ def read_chat_files(data_dir: Path) -> list[dict]:
 
     Raises:
         ValueError: If two files carry the same ``chat_id`` (`§D5`), or if a
-            file's ``schema_version`` is not ``writers.SCHEMA_VERSION`` (`§D6`).
+            file's ``schema_version`` is not ``writers.SCHEMA_VERSION`` (`§D6`),
+            or if ``manifest`` is unusable (:func:`_manifest_chat_paths`).
         OSError: If ``data_dir`` or one of its files cannot be read.
     """
-    paths = sorted(data_dir.glob(CHAT_FILE_GLOB), key=lambda path: path.name)
+    present = list(data_dir.glob(CHAT_FILE_GLOB))
+    chosen = present if manifest is None else _manifest_chat_paths(manifest, data_dir)
+    if len(chosen) < len(present):
+        logger.info(
+            "Reading %s of %s export files: the rest are not in %s",
+            len(chosen), len(present), manifest.name if manifest else "",
+        )
+    paths = sorted(chosen, key=lambda path: path.name)
     chats: list[dict] = []
     seen: dict[str, str] = {}
     for path in paths:
@@ -146,6 +200,49 @@ def _run_id_from_manifest_name(path: Path) -> str:
     return stem
 
 
+def select_manifest(data_dir: Path, from_manifest: Path | None) -> Path | None:
+    """Which run manifest decides the corpus.
+
+    Args:
+        data_dir: Directory scanned when ``from_manifest`` is not given.
+        from_manifest: An explicit manifest path, returned as given.
+
+    Returns:
+        Path | None: ``from_manifest`` if given; otherwise the newest
+        ``run_manifest_*.json`` under ``data_dir`` by filename; otherwise None.
+    """
+    if from_manifest is not None:
+        return from_manifest
+    manifests = sorted(data_dir.glob(MANIFEST_FILE_GLOB), key=lambda path: path.name)
+    return manifests[-1] if manifests else None
+
+
+def describe_holes(manifest: Path) -> str:
+    """What the run a corpus comes from is known to be missing.
+
+    Args:
+        manifest: A manifest :func:`read_chat_files` has already accepted.
+
+    Returns:
+        str: The reasons, comma separated, or ``""`` for a run with none. A
+            field an older manifest does not carry counts as no reason.
+    """
+    record = json.loads(manifest.read_text(encoding="utf-8"))
+    counts = record.get("counts") or {}
+    reasons = [
+        f"{counts[key]} {key}"
+        for key in ("failed", "skipped", "truncated") if counts.get(key)
+    ]
+    unrecorded = (record.get("chats_enumerated") or 0) - len(record["chats"])
+    if unrecorded > 0:
+        reasons.append(f"{unrecorded} never recorded")
+    if record.get("duplicate_titles"):
+        reasons.append(f"{record['duplicate_titles']} shared title(s)")
+    if record.get("enumeration", "converged") != "converged":
+        reasons.append(f"chat list {record['enumeration']}")
+    return ", ".join(reasons)
+
+
 def resolve_source_run(data_dir: Path, from_manifest: Path | None) -> str:
     """Decide which run id the corpus header should credit as its source.
 
@@ -160,14 +257,8 @@ def resolve_source_run(data_dir: Path, from_manifest: Path | None) -> str:
         of the most recent ``run_manifest_*.json`` under ``data_dir`` by
         filename; otherwise ``"unknown"``.
     """
-    if from_manifest is not None:
-        return _run_id_from_manifest_name(from_manifest)
-    manifests = sorted(
-        data_dir.glob(MANIFEST_FILE_GLOB), key=lambda path: path.name
-    )
-    if manifests:
-        return _run_id_from_manifest_name(manifests[-1])
-    return UNKNOWN_SOURCE_RUN
+    manifest = select_manifest(data_dir, from_manifest)
+    return UNKNOWN_SOURCE_RUN if manifest is None else _run_id_from_manifest_name(manifest)
 
 
 def build_header(chats: list[dict], source_run: str) -> dict:
@@ -232,11 +323,11 @@ def write_corpus(chats: list[dict], header: dict, out_path: Path) -> Path:
         OSError: If the directory or file cannot be written.
     """
     corrected_header = {**header, "chat_count": len(chats)}
-    out_path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(out_path.parent)
     parts = [json.dumps(corrected_header, ensure_ascii=False) + "\n"]
     for chat in chats:
         parts.append(json.dumps(chat, ensure_ascii=False) + "\n")
-    out_path.write_text("".join(parts), encoding="utf-8")
+    write_private_text(out_path, "".join(parts))
     logger.info(
         "Wrote corpus to %s (1 header + %s conversation line(s), source_run=%s)",
         out_path,

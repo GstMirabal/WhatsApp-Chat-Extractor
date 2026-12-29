@@ -553,3 +553,46 @@ def test_the_classifier_never_reports_converged_without_the_foot() -> None:
     assert classify_enumeration(reached_bottom=True, stable_sweeps=2) == (
         ENUMERATION_CONVERGED
     )
+
+
+# --- namesakes (Sprint 013 F9) ----------------------------------------------
+
+
+def test_two_conversations_with_one_title_are_reported() -> None:
+    """They share a digest, so one of them is never exported; nothing said so."""
+    result = sweep_until_stable(FakePane(["Ana", "Ana", "Luis"]), settle_ms=0)
+    assert len(result["refs"]) == 2
+    assert result["duplicate_chat_ids"] == [pseudonymous_chat_id("Ana")]
+
+
+def test_a_list_that_reorders_reports_no_false_namesake() -> None:
+    pane = ReorderingPane(titles(60), window=8, every=2)
+    assert sweep_until_stable(pane, settle_ms=0)["duplicate_chat_ids"] == []
+
+
+# --- a list that moved since it was enumerated (Sprint 013 F11) ---------------
+
+
+@pytest.mark.parametrize("now_at", [0, 25], ids=["jumped to the head", "pushed down"])
+def test_a_conversation_that_moved_out_of_the_hinted_window_is_found(
+    now_at: int,
+) -> None:
+    """The three attempts used to look at windows one row apart."""
+    names = titles(40)
+    names.insert(now_at, names.pop(20))
+    ref: ChatRef = {"chat_id": pseudonymous_chat_id("Chat 020"), "index": 20}
+    pane = FakePane(names, window=4)
+    assert open_chat_by_digest(pane, ref, total=40, settle_ms=0) == "Chat 020"
+
+
+def test_namesakes_first_seen_in_different_windows_are_reported() -> None:
+    """Gate 1 Q2: windows overlap, so a pair can share one after either row was
+    already seen. Every pair a window can hold together must be counted."""
+    missed = []
+    for second in range(1, 8):
+        names = titles(20)
+        names[5] = names[5 + second] = "Ana"
+        pane = FakePane(names, window=8, client_height=10)
+        if not sweep_until_stable(pane, settle_ms=0)["duplicate_chat_ids"]:
+            missed.append(second)
+    assert missed == []

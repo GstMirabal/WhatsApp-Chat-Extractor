@@ -18,6 +18,7 @@ import pytest
 from whatsapp_chat_extractor.export_one import (
     EMOJI_IMG_SELECTOR,
     IMAGE_SELECTOR,
+    MESSAGE_ROW_SELECTORS,
     VOICE_SELECTOR,
     _row_emoji_body,
     _row_kind,
@@ -26,6 +27,7 @@ from whatsapp_chat_extractor.export_one import (
     is_load_earlier_label,
     sender_from_speaker_label,
 )
+from whatsapp_chat_extractor.history import harvest_history
 
 
 class FakeNode:
@@ -343,3 +345,60 @@ def test_a_voice_note_stays_voice_even_if_it_carries_emoji_images() -> None:
     """Ordering matters: the medium wins over whatever text was recovered."""
     row = FakeRow(nodes={VOICE_SELECTOR: FakeNode()}, images=("😀",))
     assert _row_kind(row, _row_emoji_body(row)) == "voice"
+
+# Written out rather than imported: it is the measured value, and importing it
+# would let a wrong constant satisfy its own test.
+GROUP_PICTURE = '#main [data-testid="group-chat-profile-picture"]'
+
+
+class GroupPage:
+    """A conversation whose participants' pictures show in some windows only."""
+
+    def __init__(self, rows: list[FakeRow], pictures: list[bool]) -> None:
+        self._rows = rows
+        self._pictures = pictures
+
+    def query_selector(self, selector: str) -> object | None:
+        if selector == GROUP_PICTURE:
+            return object() if self._pictures.pop(0) else None
+        return object() if selector == MESSAGE_ROW_SELECTORS[0] else None
+
+    def query_selector_all(self, selector: str) -> list[FakeRow]:
+        return self._rows if selector == MESSAGE_ROW_SELECTORS[0] else []
+
+
+def a_labelled_row(name: str, data_id: str, **nodes: FakeNode) -> FakeRow:
+    label = FakeNode(attributes={"data-pre-plain-text": f"[11:23, 27/8/2026] {name}: "})
+    return FakeRow(data_id=data_id, nodes={PRE_SELECTOR: label, **nodes})
+
+
+def harvested_senders(page: GroupPage) -> dict[str, str]:
+    harvest = harvest_history(page, chat_title="Family", stall_threshold=1)
+    return {m["message_id"]: m["sender"] for m in harvest["messages"]}
+
+
+def test_a_group_participant_is_never_recorded_as_me() -> None:
+    """Sprint 013 F8: the title of a group is nobody's name, so every label
+    differed from it and every participant came out as the operator."""
+    rows = [
+        a_labelled_row("Beto", "tailless"),
+        a_labelled_row("Beto", "tail", **{TAIL_IN: FakeNode()}),
+        a_labelled_row("Me", "sent", **{CHECK_SELECTOR: FakeNode()}),
+    ]
+    assert harvested_senders(GroupPage(rows, [True, True])) == {
+        "tailless": "unknown", "tail": "contact", "sent": "me",
+    }
+
+
+def test_a_group_stays_a_group_in_a_window_with_no_picture() -> None:
+    page = GroupPage([a_labelled_row("Beto", "first")], [True, False, False])
+    later = a_labelled_row("Beto", "later")
+    original = page.query_selector_all
+
+    def second_window(selector: str) -> list[FakeRow]:
+        rows = original(selector)
+        page._rows = [later]
+        return rows
+
+    page.query_selector_all = second_window  # type: ignore[method-assign]
+    assert harvested_senders(page) == {"first": "unknown", "later": "unknown"}

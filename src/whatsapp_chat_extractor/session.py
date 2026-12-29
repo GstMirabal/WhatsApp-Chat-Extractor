@@ -6,6 +6,8 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from whatsapp_chat_extractor.writers import ensure_private_dir
+
 if TYPE_CHECKING:
     from playwright.sync_api import BrowserContext, Page
 
@@ -49,6 +51,9 @@ READY_SELECTORS = (
 def ensure_profile_dir(profile_dir: Path | None = None) -> Path:
     """Create and return the persistent Chromium profile directory.
 
+    `login` runs before anything else, so this is what creates ``data/`` too.
+    Both are made owner-only: the profile holds the WhatsApp session.
+
     Args:
         profile_dir: Override path; default ``data/browser_profile``.
 
@@ -56,7 +61,8 @@ def ensure_profile_dir(profile_dir: Path | None = None) -> Path:
         Absolute profile path.
     """
     path = (profile_dir or DEFAULT_PROFILE_DIR).resolve()
-    path.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(path.parent)
+    ensure_private_dir(path)
     return path
 
 
@@ -117,8 +123,12 @@ def resolve_timezone(page: Page) -> str:
     """
     try:
         resolved = page.evaluate(TIMEZONE_QUERY)
-    except Exception:
-        logger.exception("Could not resolve the browser timezone; recording none")
+    except Exception as exc:  # noqa: BLE001 - a diagnostic query never ends a run
+        # The class and never the message, which quotes the page (`ADR-0001`).
+        logger.error(
+            "Could not resolve the browser timezone (%s); recording none",
+            type(exc).__name__,
+        )
         return ""
     if isinstance(resolved, str) and resolved.strip():
         return resolved.strip()
@@ -161,7 +171,9 @@ def wait_until_ready(page: Page, *, timeout_ms: int = 300_000) -> str:
     try:
         page.wait_for_selector(deadline_selectors, timeout=timeout_ms)
     except Exception as exc:
-        logger.exception("WhatsApp Web did not reach ready state")
+        logger.error(
+            "WhatsApp Web did not reach ready state (%s)", type(exc).__name__
+        )
         raise TimeoutError(
             "WhatsApp Web chat list not visible within timeout; "
             "see SPIKE_NOTES.md for selector updates."

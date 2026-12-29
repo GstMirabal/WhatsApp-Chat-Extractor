@@ -53,7 +53,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TextIO, TypedDict
 
-from whatsapp_chat_extractor.writers import DEFAULT_DATA_DIR
+from whatsapp_chat_extractor.journal import mend_torn_tail
+from whatsapp_chat_extractor.writers import (
+    DEFAULT_DATA_DIR,
+    ensure_private_dir,
+    private_opener,
+    write_private_text,
+)
 
 if TYPE_CHECKING:
     from whatsapp_chat_extractor.chat_list import ChatRef
@@ -68,6 +74,8 @@ OUTCOME_FAILED = "failed"
 # Enumerated, never attempted: the run ended before reaching it. Distinct from
 # `failed`, because nothing was tried and nothing is known about it.
 OUTCOME_SKIPPED = "skipped"
+# The reason of a skip nobody chose, as opposed to `beyond --limit`.
+REASON_NOT_REACHED = "run ended before this conversation"
 
 
 class ChatOutcome(TypedDict):
@@ -91,6 +99,7 @@ class RunManifest(TypedDict):
     chats_enumerated: int
     enumeration: str
     sweeps: int
+    duplicate_titles: int
     counts: dict[str, int]
     chats: list[ChatOutcome]
 
@@ -191,6 +200,7 @@ def build_manifest(
     chats_enumerated: int,
     enumeration: str,
     sweeps: int,
+    duplicate_titles: int = 0,
 ) -> RunManifest:
     """Assemble the run record.
 
@@ -204,6 +214,8 @@ def build_manifest(
             reached while the list moved underneath the sweep.
         sweeps: How many full sweeps ran. It makes `converged` auditable from
             the file rather than taken on trust.
+        duplicate_titles: Titles two conversations were seen to share, each of
+            which hides at least one conversation from the run.
 
     Returns:
         RunManifest: Ready for JSON serialization.
@@ -215,6 +227,7 @@ def build_manifest(
         "chats_enumerated": chats_enumerated,
         "enumeration": enumeration,
         "sweeps": sweeps,
+        "duplicate_titles": duplicate_titles,
         "counts": summarize(chats),
         "chats": chats,
     }
@@ -251,7 +264,7 @@ def _with_reconstructed_skips(
                 skipped(
                     ref["chat_id"],
                     index=ref["index"],
-                    reason="run ended before this conversation",
+                    reason=REASON_NOT_REACHED,
                 )
             )
     return reconstructed
@@ -300,6 +313,8 @@ def manifest_from_journal(
         chats_enumerated=header["chats_enumerated"],
         enumeration=header["enumeration"],
         sweeps=header["sweeps"],
+        # Absent from a journal written before Sprint 013.
+        duplicate_titles=len(header.get("duplicate_chat_ids", ())),
     )
 
 
@@ -322,12 +337,12 @@ def write_manifest(
         OSError: If the directory or file cannot be written.
     """
     root = data_dir or DEFAULT_DATA_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(root)
     stamp = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     path = root / f"run_manifest_{stamp}.json"
     payload: dict[str, Any] = dict(manifest)
-    path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    write_private_text(
+        path, json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     )
     counts = manifest["counts"]
     logger.info(
@@ -382,7 +397,7 @@ def open_chat_index_journal(run_id: str, data_dir: Path | None = None) -> TextIO
         OSError: If the directory or file cannot be opened.
     """
     root = data_dir or DEFAULT_DATA_DIR
-    root.mkdir(parents=True, exist_ok=True)
+    ensure_private_dir(root)
     path = chat_index_path(run_id, data_dir)
     # Names the file, never the names it will hold: this log line reaches
     # terminals and CI output.
@@ -390,18 +405,16 @@ def open_chat_index_journal(run_id: str, data_dir: Path | None = None) -> TextIO
         "Chat index at %s will hold real conversation names as they are "
         "discovered. Delete it when the mapping is no longer needed.", path,
     )
-    return path.open("a", encoding="utf-8")
+    mend_torn_tail(path)
+    return open(path, "a", encoding="utf-8", opener=private_opener)
 
 
 def _append_index_record(handle: TextIO, payload: dict[str, Any]) -> None:
     """Write one JSON record as a line and force it to disk.
 
-    Replicates :func:`journal._append_record` rather than importing it: the
-    two modules already carry a type-only reference to each other
-    (`journal.JournalHeader` under `TYPE_CHECKING` here, `manifest.ChatOutcome`
-    the same way there), and reaching into another module's private helper at
-    runtime would turn that into a real import cycle for no benefit — the
-    write+flush+fsync sequence is three lines to repeat.
+    Replicates :func:`journal._append_record` rather than importing it: that
+    helper is private to its module, and the write+flush+fsync sequence is three
+    lines to repeat.
 
     Args:
         handle: Chat index handle from :func:`open_chat_index_journal`.

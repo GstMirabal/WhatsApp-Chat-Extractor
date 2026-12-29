@@ -6,7 +6,44 @@
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git reset --hard origin:*)",
-      "Bash(rm -rf /:*)"
+      "Bash(rm -rf /:*)",
+      "Edit(/.agents/**)",
+      "Edit(/.git/modules/.agents/**)",
+      "Edit(/.env)",
+      "Read(/.env)",
+      "Edit(~/.ssh/**)",
+      "Edit(~/.aws/**)",
+      "Edit(~/.gnupg/**)",
+      "Edit(~/.config/gh/**)",
+      "Edit(~/.docker/**)",
+      "Edit(~/Library/LaunchAgents/**)",
+      "Edit(~/Library/Keychains/**)",
+      "Edit(/.claude/settings*.json)",
+      "Read(/**/.env*)",
+      "Read(~/.config/agents-broker/**)",
+      "Edit(~/.config/agents-broker/**)",
+      "Write(~/.config/agents-broker/**)",
+      "Read(~/.claude.json)",
+      "Edit(~/.claude.json)",
+      "Write(~/.claude.json)",
+      "Edit(~/.config/agents-github/**)",
+      "Write(~/.config/agents-github/**)",
+      "mcp__github__push_files",
+      "mcp__github__create_or_update_file",
+      "mcp__github__delete_file",
+      "mcp__github__create_repository",
+      "mcp__github__create_repository_ruleset",
+      "WebFetch",
+      "WebSearch",
+      "Artifact",
+      "ArtifactComments",
+      "ArtifactData",
+      "PushNotification",
+      "RemoteTrigger",
+      "SendMessage",
+      "mcp__claude_ai_Google_Drive",
+      "mcp__claude_ai_Claude_Docs",
+      "mcp__claude_ai_Gmail"
     ],
     "allow": [
       "Bash(cd:*)",
@@ -19,7 +56,21 @@
       "Bash(basename:*)",
       "Bash(dirname:*)",
       "Bash(tr:*)",
-      "Bash(cut:*)"
+      "Bash(cut:*)",
+      "Bash(git status:*)",
+      "Bash(git log:*)",
+      "Bash(git diff:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git grep:*)",
+      "Bash(grep:*)",
+      "Bash(sed -n:*)",
+      "Bash(wc:*)",
+      "Bash(ls:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "mcp__agents-broker__pr_status",
+      "mcp__agents-broker__dependabot_alert"
     ]
   },
   "autoMode": {
@@ -42,7 +93,31 @@
     "filesystem": {
       "denyRead": [
         "./.env",
-        "./.env.*"
+        "./.env.*",
+        "~/.docker/config.json",
+        "~/.config/gh",
+        "~/.zsh_history",
+        "~/.claude/projects",
+        "~/Library/Keychains/login.keychain-db",
+        "~/.ssh",
+        "~/.aws",
+        "~/.npmrc",
+        "~/.bash_history",
+        "~/**/.env*",
+        "~/.config/agents-broker",
+        "~/.claude.json"
+      ],
+      "allowRead": [
+        "./.env.example",
+        "./.env.sample",
+        "./.env.template",
+        "~/.claude/projects/-Users-gstmirabal-Developer-GitHub-WhatsApp-Chat-Extractor"
+      ],
+      "denyWrite": [
+        "./.agents",
+        "./.git/modules/.agents",
+        "./.env",
+        "~/.config/agents-github"
       ]
     },
     "credentials": {
@@ -52,20 +127,20 @@
           "mode": "deny"
         }
       ]
+    },
+    "allowUnsandboxedCommands": false,
+    "network": {
+      "allowedDomains": [
+        "api.github.com",
+        "github.com",
+        "pypi.org",
+        "files.pythonhosted.org",
+        "api.osv.dev"
+      ]
     }
   },
   "fileCheckpointingEnabled": true,
   "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo '\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: git submodule update --init .agents && .agents/scripts/install.sh'; fi"
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -81,7 +156,26 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/on_commit.py ]; then python3 .agents/hooks/on_commit.py; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Grep|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/scripts/graph_first_guard.py ]; then python3 -I .agents/scripts/graph_first_guard.py; fi"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/on_init.py ]; then python3 .agents/hooks/on_init.py; else echo '\u26a0\ufe0f [.agents] hooks unavailable \u2014 initialize the submodule: git submodule update --init .agents && python3 .agents/scripts/install.py'; fi"
           }
         ]
       }
@@ -91,7 +185,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/hooks/state_mirror.py ]; then python3 .agents/hooks/state_mirror.py; fi"
           }
         ]
       }
@@ -101,7 +195,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/scripts/persist_session_context.py ]; then python3 .agents/scripts/persist_session_context.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/scripts/persist_session_context.py ]; then python3 .agents/scripts/persist_session_context.py; fi"
           }
         ]
       }
@@ -111,17 +205,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi"
-          }
-        ]
-      }
-    ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "if [ -f .agents/scripts/check_role_artifact.py ]; then python3 .agents/scripts/check_role_artifact.py --from-hook; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f docs/active_state.json ]; then echo '[.agents] PostCompact: re-read docs/active_state.json and the current sprint task_scope.md (anti_amnesia)'; fi"
           }
         ]
       }
@@ -131,11 +215,15 @@
         "hooks": [
           {
             "type": "command",
-            "command": "if [ -f .agents/scripts/session_end_hook.py ]; then python3 .agents/scripts/session_end_hook.py; fi"
+            "command": "cd \"${CLAUDE_PROJECT_DIR:-.}\" && if [ -f .agents/scripts/session_end_hook.py ]; then python3 .agents/scripts/session_end_hook.py; fi"
           }
         ]
       }
     ]
   },
-  "plansDirectory": "docs/plans"
+  "plansDirectory": "docs/plans",
+  "env": {
+    "PIP_USE_DEPRECATED": "legacy-certs",
+    "PIP_CERT": "/etc/ssl/cert.pem"
+  }
 }

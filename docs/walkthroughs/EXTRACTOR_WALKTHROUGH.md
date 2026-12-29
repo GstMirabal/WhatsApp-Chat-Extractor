@@ -1,6 +1,6 @@
 # Walkthrough: EXTRACTOR
 **File**: `docs/walkthroughs/EXTRACTOR_WALKTHROUGH.md`
-**Last updated**: Sprint #012
+**Last updated**: Sprint #013
 
 ---
 
@@ -17,6 +17,7 @@
 | H-003 | Unresolved-spinner hotfix | A harvest whose "load older messages from your phone" request the phone never answers previously ran the full `--max-passes` budget (~8.3 h per conversation). It now gives up after `loading_grace` stalled passes past the stall threshold (default `20`) with `stopped_reason: loading_unresolved` and `completeness: truncated`, ~6 minutes instead. Landed on `ai-sprint/009` at `1728519` |
 | #011 | Backlog closure | Closed every item carried from Sprints 009-010 in one sprint. `--deadline-seconds` bounds the harvest loop by wall-clock time (`STOP_DEADLINE`) so a stuck conversation no longer risks the full `--max-passes` budget with no operator watching; the chat-index journal (`--write-index`) is now append-only and survives a crash mid-run instead of losing every title on one batched write; `journal.read_journal` keeps the first `--resume` header, not the last; every `cmd_*` handler moved out of `__main__.py` into a new `commands.py` (`__main__.py` 854→277 lines); timezone-prompt functions gained test coverage. 13/13 units, QA `APPROVED` after one bounce-and-fix cycle, Tester `RECORD`. Suite 294 / 1 → 316 / 1 |
 | #012 | Public-readiness closure | Bundled everything blocking publication and routine unattended use. `_open_first_result` was silently clicking a dead wrapper (`role="row"`, 59 matches, opens nothing) before the selector that actually opens a chat — reordered, with a regression test proving the pre-fix defect. Closed the `--deadline-seconds`/F-4 coverage gap, and along the way found the plan's own claim about it was false: a truncated per-chat harvest does not alone flip `cmd_export_all`'s exit code (carried, not fixed — production behavior, out of this row's approved scope). README, `0_SYSTEM_OVERVIEW.md`, `EXTRACTOR_BLUEPRINT.md`, `pyproject.toml` and `identity.config.json` brought current against the shipped code and the sealed `v0.10.0` tag. Added the four platform docs absent since Sprint 006, and a runbook for unattended operation built around the one constraint that decides its shape — every browser launch is hardcoded `headless=False`. 14/14 units, QA `APPROVED` no bounce, Tester `REJECTED`/`charter` → `APPROVED` after one bounce-and-fix cycle (a mutation-blind test and the false claim above). Suite 316 / 1 → 324 / 1 |
+| #013 | Debt closure | Closed the defects of a full audit (`ADR-0008`): a browser error on one chat no longer ends the run, a torn journal can be resumed, incomplete runs exit `3`, shared titles are reported, group participants are never `me`, files are owner-only. **Not yet run against the real WhatsApp Web** |
 
 ## 2. Current state
 
@@ -63,6 +64,8 @@ WhatsApp Web renders such a marker.
 | The harvest loop had no wall-clock bound — only `max_passes` (iteration count) — so a conversation whose panel never resolved, and never tripped H-003's spinner rule either, could still burn hours with no operator watching | **resolved (#011)** | `--deadline-seconds` / `STOP_DEADLINE`; see §9 |
 | `export-all --write-index` wrote `data/chat_index_<run_id>.json` once, at the end of a run — a crash before that write lost every title the run had already gathered | **resolved (#011)** | Append-only `data/chat_index_<run_id>.ndjson`; see §9 |
 | `journal.read_journal` kept the timestamp of the **last** `--resume` header, not the run's true start | **resolved (#011)** | First-write-wins guard; see roadmap `T-8` |
+| Nothing from #013 has run against the real WhatsApp Web, group detection included | open risk | Roadmap, "Carried out of Sprint 013" |
+| Four minor observations of the #013 functional gate (T2-1 to T2-4) | open | Roadmap, "Carried out of Sprint 013" |
 | WhatsApp Web selectors churn | `:tech-debt:` | `SPIKE_NOTES.md` + `export_one.py` constants |
 | Host lacks CONTRIBUTING/SECURITY/CODE_OF_CONDUCT/NOTICE at root | platform gap | `/agents:harden` |
 
@@ -133,7 +136,7 @@ line (`ADR-0006`). The `run_id` is the timestamp embedded in that filename.
 
 `--resume <run_id>` re-enumerates the live chat list from scratch — it never
 trusts the positions the journal recorded — and exports only what the journal
-does not already mark `exported`. A `failed` conversation is retried;
+does not already mark `exported`. A `failed` or truncated conversation is retried (#013);
 conversations that appeared since the crash are picked up. Issue it outside the
 agent sandbox, like any browser run:
 
@@ -154,9 +157,9 @@ wa-extract recover --run-id <run_id>
 | `0` | Enumeration converged, nothing failed, every enumerated conversation has a journal line |
 | `3` | The run recorded fewer conversations than it enumerated — it stopped early; finish it with `--resume` |
 
-`recover` reports how many conversations a dead run never reached, but cannot
-name them: the journal records what was done, never the chat-list positions
-(`ADR-0006`).
+Since #013 the journal header lists the enumerated conversations, so `recover`
+names the ones a dead run never reached (`ADR-0008`). For a journal written
+before #013 it can only count them.
 
 ## 6. Schema v6 fields a reader now gets (#009)
 
@@ -218,8 +221,8 @@ cap only changes how long the conversation waits before it is recorded
 ## 8. Building one corpus from a run (`consolidate`, #010)
 
 `export-all` and `export-one` leave one `data/chat_*.json` file per
-conversation. `consolidate` joins every one of them under `--data-dir` into a
-single NDJSON file, opening no browser (`§D4`):
+conversation. `consolidate` joins the files that one run manifest names into a
+single NDJSON file, opening no browser (`ADR-0008`):
 
 ```bash
 wa-extract consolidate
@@ -231,12 +234,12 @@ wa-extract consolidate
 | `--from-manifest` | none (newest `run_manifest_*.json` under `--data-dir`) | Names the source run explicitly from this manifest path instead |
 | `--out` | `<data-dir>/corpus_<source_run>.ndjson` | Output file path |
 
-`consolidate` aborts with exit `2` and writes no file on either of two
-conflicts:
+`consolidate` warns when the run it reads is incomplete. It aborts with exit `2`
+and writes no file in these cases:
 
 | Cause | Detail |
 | :--- | :--- |
-| Duplicate `chat_id` | Two input files carry the same pseudonymous `chat_id`; the operator resolves it by deleting the wrong file |
+| Manifest | There is none, it is unusable, or it names a missing file |
 | Wrong schema | An input file's `schema_version` is not the current one (`6`) |
 
 ### Reading the corpus line by line
@@ -295,4 +298,4 @@ python3 -c "import json;[print(json.loads(l)) for l in open('data/chat_index_<ru
 ```
 
 ---
-*Updated at Sprint Closeout #011 (RA-05).*
+*Updated at Sprint Closeout #013 (RA-05).*

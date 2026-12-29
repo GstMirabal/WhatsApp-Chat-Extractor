@@ -23,20 +23,24 @@ from pathlib import Path
 from typing import NamedTuple, TextIO
 
 from whatsapp_chat_extractor.chat_list import (
+    CHAT_PANE_SELECTOR,
     ENUMERATION_CONVERGED,
     open_chat_by_digest,
     sweep_until_stable,
 )
 from whatsapp_chat_extractor.consolidate import (
     build_header,
+    describe_holes,
     read_chat_files,
     resolve_source_run,
+    select_manifest,
     write_corpus,
 )
 from whatsapp_chat_extractor.export_one import open_chat_by_query
 from whatsapp_chat_extractor.history import (
     COMPLETENESS_TRUNCATED,
     COMPLETENESS_UNPROVEN,
+    STOP_NO_MESSAGES,
     harvest_history,
 )
 from whatsapp_chat_extractor.journal import (
@@ -45,10 +49,12 @@ from whatsapp_chat_extractor.journal import (
     journal_path,
     open_journal,
     read_journal,
+    standing_outcomes,
     write_header,
 )
 from whatsapp_chat_extractor.manifest import (
     OUTCOME_FAILED,
+    REASON_NOT_REACHED,
     append_chat_index_entry,
     exported,
     failed,
@@ -93,6 +99,7 @@ class RunJournal(NamedTuple):
     # during the walk is written durably the moment it is discovered (`§D5`)
     # instead of collected for a batched write at the end.
     chat_index_handle: TextIO | None = None
+    renamed: bool = False
 
 
 def mint_run_id() -> str:
@@ -209,6 +216,14 @@ def report_completeness(harvest: dict) -> int:
     Returns:
         int: ``0`` unless the harvest was truncated.
     """
+    if harvest["stopped_reason"] == STOP_NO_MESSAGES:
+        logger.error(
+            "No message was read in %s passes. Either the conversation is empty "
+            "or WhatsApp Web changed its page and MESSAGE_ROW_SELECTORS in "
+            "export_one.py no longer match.",
+            harvest["passes_used"],
+        )
+        return EXIT_INCOMPLETE
     if harvest["completeness"] == COMPLETENESS_TRUNCATED:
         logger.error(
             "Truncated export: the harvest ended at %s passes (%s) before the "
@@ -259,6 +274,27 @@ def _export_open_chat(page: object, title: str, args: argparse.Namespace) -> tup
     return harvest, write_chat_export(export, data_dir=args.data_dir)
 
 
+def _session_is_alive(page: object) -> bool:
+    """Whether the page still shows a chat list a next conversation can use.
+
+    Asked only after a browser error, to tell one conversation that failed from
+    a session that is gone: a closed browser cannot answer, and a logged-out
+    page answers without the pane.
+
+    Args:
+        page: The run's page, in whatever state the error left it.
+
+    Returns:
+        bool: True when the chat pane is in the page.
+    """
+    from playwright.sync_api import Error as PlaywrightError
+
+    try:
+        return page.query_selector(CHAT_PANE_SELECTOR) is not None  # type: ignore[attr-defined]
+    except PlaywrightError:
+        return False
+
+
 def _export_one_ref(
     page: object, ref: dict, args: argparse.Namespace, *, total: int
 ) -> tuple:
@@ -266,7 +302,8 @@ def _export_one_ref(
 
     A failure is returned as an outcome rather than raised, because a run of
     hundreds must not end on the third (`§D3`); the caller decides what to do
-    with it.
+    with it. A browser error is such a failure only while the session is alive
+    (Sprint 013 F1); otherwise every later attempt would fail the same way.
 
     Args:
         page: Ready WhatsApp Web page showing the chat list.
@@ -278,13 +315,27 @@ def _export_one_ref(
         tuple: The outcome to record, and the conversation's title — ``""``
             when it failed, so no real name is carried out of an attempt that
             wrote no file.
+
+    Raises:
+        playwright.sync_api.Error: If the browser failed and the session went
+            with it.
     """
+    from playwright.sync_api import Error as PlaywrightError
+
     try:
         title = open_chat_by_digest(page, ref, total=total, settle_ms=args.settle_ms)
         harvest, path = _export_open_chat(page, title, args)
     except (LookupError, RuntimeError) as exc:
         logger.warning("Chat %s failed: %s", ref["chat_id"], exc)
         return failed(ref["chat_id"], index=ref["index"], reason=str(exc)), ""
+    except PlaywrightError as exc:
+        if not _session_is_alive(page):
+            raise
+        # The class and never the message: Playwright quotes the page's HTML in
+        # it, and the chat list's HTML is people's names (`ADR-0001`).
+        reason = f"browser error: {type(exc).__name__}"
+        logger.warning("Chat %s failed: %s", ref["chat_id"], reason)
+        return failed(ref["chat_id"], index=ref["index"], reason=reason), ""
     return exported(
         ref["chat_id"], index=ref["index"],
         completeness=harvest["completeness"],
@@ -314,7 +365,12 @@ def _record_header(journal: RunJournal | None, enumerated: dict) -> None:
         chats_enumerated=len(enumerated["refs"]),
         enumeration=enumerated["enumeration"],
         sweeps=enumerated["sweeps"],
+        duplicate_chat_ids=enumerated.get("duplicate_chat_ids", ()),
+        renamed=journal.renamed,
+        enumerated_chat_ids=[ref["chat_id"] for ref in enumerated["refs"]],
     )
+    # Said now as well as at the end, which a run that dies never reaches.
+    _warn_on_shared_titles(len(enumerated.get("duplicate_chat_ids", ())))
 
 
 def _record_outcome(journal: RunJournal | None, outcome: dict) -> None:
@@ -393,6 +449,8 @@ def _export_every_chat(
         outcomes.append(outcome)
         _record_outcome(journal, outcome)
     for ref in refs[len(targets):]:
+        if ref["chat_id"] in done:
+            continue
         beyond = skipped(ref["chat_id"], index=ref["index"], reason="beyond --limit")
         outcomes.append(beyond)
         _record_outcome(journal, beyond)
@@ -468,28 +526,7 @@ def _export_all_session(args: argparse.Namespace, journal: RunJournal) -> tuple:
             context.close()
 
 
-def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
-    """The last outcome recorded for each conversation, in first-seen order.
-
-    A journal is append-only and a resumed run appends to the journal of the
-    run it resumes, so one conversation can hold a `failed` line from the first
-    attempt and an `exported` line from the retry. Both are true of the run's
-    history; only the last is true of its result, and counting both would report
-    one conversation as failed and exported at the same time.
-
-    Args:
-        outcomes: Every outcome the journal holds, in write order.
-
-    Returns:
-        list[dict]: One entry per `chat_id`.
-    """
-    latest: dict[str, dict] = {}
-    for outcome in outcomes:
-        latest[outcome["chat_id"]] = outcome
-    return list(latest.values())
-
-
-def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
+def _manifest_from_journal_file(path: Path) -> dict:
     """Rebuild a run manifest from the journal on disk.
 
     Read back from the file rather than assembled from memory, so the manifest
@@ -498,12 +535,11 @@ def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
 
     Args:
         path: The run's journal, from ``journal.journal_path``.
-        enumerated_refs: Conversations a live enumeration found, so the ones the
-            journal never reached are recorded as `skipped`. Empty when there
-            was no enumeration — `recover` has no browser to make one with.
 
     Returns:
-        dict: A ``RunManifest``.
+        dict: A ``RunManifest``. The conversations the latest pass listed and
+            no pass reached are in it as `skipped`, unless the journal predates
+            Sprint 013 and only counted them.
 
     Raises:
         RuntimeError: If the journal holds no header, which means the run it
@@ -517,7 +553,26 @@ def _manifest_from_journal_file(path: Path, enumerated_refs: list) -> dict:
             "enumeration and sweeps are unknown and the manifest cannot be "
             "rebuilt from it"
         )
-    return manifest_from_journal(header, _latest_per_chat(outcomes), enumerated_refs)
+    refs = [
+        {"chat_id": chat_id, "index": index}
+        for index, chat_id in enumerate(header.get("enumerated_chat_ids", ()))
+    ]
+    return manifest_from_journal(header, standing_outcomes(outcomes), refs)
+
+
+def _count_not_reached(manifest: dict) -> int:
+    """How many conversations the run listed and never got to.
+
+    Args:
+        manifest: A ``RunManifest``.
+
+    Returns:
+        int: Those named as not reached, plus those a journal from before
+            Sprint 013 can only count. The count alone is not enough: an outcome
+            for a conversation that has since left the list hides one.
+    """
+    named = sum(chat.get("reason") == REASON_NOT_REACHED for chat in manifest["chats"])
+    return named + max(0, manifest["chats_enumerated"] - len(manifest["chats"]))
 
 
 def _run_exit_code(manifest: dict) -> int:
@@ -527,18 +582,38 @@ def _run_exit_code(manifest: dict) -> int:
         manifest: A ``RunManifest``.
 
     Returns:
-        int: ``0`` only when the enumeration converged, nothing failed, and
-            every enumerated conversation has an entry. ``3`` otherwise — a run
-            that recorded fewer conversations than it enumerated stopped early,
-            and reporting success for it is what the journal exists to prevent.
+        int: ``0`` only when the enumeration converged, nothing failed, no
+            conversation was cut short or hidden behind a namesake
+            (`ADR-0008`), and every enumerated conversation was reached. ``3``
+            otherwise — reporting success for a run that stopped early is what
+            the journal exists to prevent.
     """
     if manifest["enumeration"] != ENUMERATION_CONVERGED:
         return EXIT_INCOMPLETE
     if manifest["counts"][OUTCOME_FAILED]:
         return EXIT_INCOMPLETE
-    if len(manifest["chats"]) < manifest["chats_enumerated"]:
+    if manifest["counts"].get(COMPLETENESS_TRUNCATED):
+        return EXIT_INCOMPLETE
+    if manifest.get("duplicate_titles"):
+        return EXIT_INCOMPLETE
+    if _count_not_reached(manifest):
         return EXIT_INCOMPLETE
     return 0
+
+
+def _warn_on_shared_titles(count: int) -> None:
+    """Tell the operator how to reach the conversations a shared title hides.
+
+    Args:
+        count: How many titles more than one conversation carries.
+    """
+    if count:
+        logger.error(
+            "%s title(s) belong to more than one conversation, and only one of "
+            "each can be exported. Rename the contacts so every title is unique, "
+            "then resume this run with --resume RUN_ID --renamed. Without "
+            "--renamed the run stays incomplete.", count,
+        )
 
 
 def _warn_on_partial_enumeration(enumerated: dict) -> None:
@@ -571,9 +646,13 @@ def cmd_export_all(args: argparse.Namespace) -> int:
 
     Returns:
         int: ``0`` when the enumeration converged and every enumerated
-            conversation is accounted for, ``3`` otherwise. The manifest and the
-            journal carry the detail either way.
+            conversation is accounted for and whole, ``3`` otherwise. The manifest and the
+            journal carry the detail either way. ``2`` for ``--renamed`` without
+            ``--resume``, which has no earlier pass to speak of.
     """
+    if args.renamed and not args.resume:
+        logger.error("--renamed only means something together with --resume RUN_ID")
+        return 2
     run_id = args.resume or mint_run_id()
     path = journal_path(run_id, args.data_dir)
     resumed = frozenset(exported_chat_ids(path)) if args.resume else frozenset()
@@ -587,11 +666,14 @@ def cmd_export_all(args: argparse.Namespace) -> int:
             stack.enter_context(open_chat_index_journal(run_id, data_dir=args.data_dir))
             if args.write_index else None
         )
-        journal = RunJournal(handle, run_id, now(), resumed, chat_index_handle)
+        journal = RunJournal(
+            handle, run_id, now(), resumed, chat_index_handle, args.renamed
+        )
         _, enumerated, _ = _export_all_session(args, journal)
 
-    manifest = _manifest_from_journal_file(path, enumerated["refs"])
+    manifest = _manifest_from_journal_file(path)
     print(write_manifest(manifest, data_dir=args.data_dir, run_id=run_id))
+    _warn_on_shared_titles(manifest["duplicate_titles"])
     _warn_on_partial_enumeration(enumerated)
     return _run_exit_code(manifest)
 
@@ -607,31 +689,38 @@ def cmd_recover(args: argparse.Namespace) -> int:
         RuntimeError: If the journal is absent or holds no header record.
     """
     path = journal_path(args.run_id, args.data_dir)
-    manifest = _manifest_from_journal_file(path, [])
+    manifest = _manifest_from_journal_file(path)
     print(write_manifest(manifest, data_dir=args.data_dir, run_id=args.run_id))
-    unrecorded = manifest["chats_enumerated"] - len(manifest["chats"])
-    if unrecorded > 0:
+    _warn_on_shared_titles(manifest["duplicate_titles"])
+    not_reached = _count_not_reached(manifest)
+    if not_reached:
         logger.warning(
-            "%s of the %s conversations this run enumerated have no line in the "
-            "journal and cannot be named: the journal records what was done, "
-            "never what the chat list held. Re-run export-all --resume %s to "
-            "reach them.", unrecorded, manifest["chats_enumerated"], args.run_id,
+            "%s of the %s conversations this run enumerated were never reached. "
+            "Re-run export-all --resume %s to export them.",
+            not_reached, manifest["chats_enumerated"], args.run_id,
         )
     return _run_exit_code(manifest)
 
 
 def cmd_consolidate(args: argparse.Namespace) -> int:
-    """Join every per-conversation export under ``data_dir`` into one NDJSON.
+    """Join the per-conversation exports of one run into one NDJSON.
+
+    The run is the one ``--from-manifest`` names, or the newest manifest under
+    ``data_dir``. With no manifest at all, every export file is joined.
 
     Opens no browser: reading the export files and writing one corpus is work
     a machine without Chromium must still be able to do (`§D4`).
 
     Returns:
-        int: ``0`` on success, ``2`` if `consolidate` rejected the input
-            (duplicate ``chat_id``, or a file that is not schema v6).
+        int: ``0`` on success, with a warning when the run itself was
+            incomplete; ``2`` if `consolidate` rejected the input
+            (duplicate ``chat_id``, a file that is not schema v6, or a manifest
+            that names a missing file).
     """
     try:
-        chats = read_chat_files(args.data_dir)
+        manifest = select_manifest(args.data_dir, args.from_manifest)
+        chats = read_chat_files(args.data_dir, manifest)
+        holes = describe_holes(manifest) if manifest else ""
         source_run = resolve_source_run(args.data_dir, args.from_manifest)
         out_path = args.out or args.data_dir / f"corpus_{source_run}.ndjson"
         header = build_header(chats, source_run)
@@ -639,5 +728,7 @@ def cmd_consolidate(args: argparse.Namespace) -> int:
     except ValueError as exc:
         logger.error("%s", exc)
         return 2
+    if holes:
+        logger.warning("The run behind this corpus is incomplete: %s", holes)
     print(out_path)
     return 0

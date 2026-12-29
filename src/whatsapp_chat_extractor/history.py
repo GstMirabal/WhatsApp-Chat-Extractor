@@ -54,6 +54,11 @@ STOP_LOADING_UNRESOLVED = "loading_unresolved"
 # `truncated` in `classify_completeness` — the same way `STOP_LOADING_UNRESOLVED`
 # already does: a deadline is a budget, never proof of having arrived anywhere.
 STOP_DEADLINE = "deadline"
+# Sprint 013 F3: the harvest reached what looks like the top without one message
+# ever being read. That is what every conversation looks like the day WhatsApp
+# renames the message row, so it is `truncated`, never the `unproven` or `proven`
+# of a chat read to its top.
+STOP_NO_MESSAGES = "no_messages"
 
 # Only a start-of-conversation marker proves the whole history was read.
 #
@@ -194,11 +199,8 @@ class MessageAccumulator:
         Returns:
             list[MessageRecord]: Messages in conversation order.
         """
-        records: list[MessageRecord] = []
-        for block in reversed(self._blocks):
-            for row in block:
-                records.append(self._as_record(row, len(records), locale))
-        return records
+        rows = [row for block in reversed(self._blocks) for row in block]
+        return [self._as_record(row, order, locale) for order, row in enumerate(rows)]
 
     @staticmethod
     def _as_record(row: HarvestedRow, order: int, locale: str) -> MessageRecord:
@@ -378,6 +380,9 @@ class _HarvestState:
     passes_used: int = 0
     reason: str | None = None
     panel_loading: bool = False
+    # Sticky: once one window shows the conversation is a group, it is a group in
+    # the windows that show no participant's picture too.
+    is_group: bool = False
 
 
 def _observe_and_decide(
@@ -455,10 +460,14 @@ def _one_pass(
     from whatsapp_chat_extractor.export_one import (
         at_chat_start,
         collect_visible_rows,
+        is_group_chat,
         scroll_one_pass,
     )
 
-    added = accumulator.add_pass(collect_visible_rows(page, chat_title=chat_title))
+    state.is_group = state.is_group or is_group_chat(page)
+    added = accumulator.add_pass(
+        collect_visible_rows(page, chat_title="" if state.is_group else chat_title)
+    )
     state.passes_used += 1
     if added:
         state.stall_count = 0
@@ -519,6 +528,10 @@ def harvest_history(
             loading_grace=loading_grace,
             start_time=start_time, deadline_seconds=deadline_seconds,
         )
+
+    # The other reasons are `truncated` already, and say better what happened.
+    if state.reason in (STOP_STALLED, STOP_CHAT_START) and not len(accumulator):
+        state.reason = STOP_NO_MESSAGES
 
     logger.info("Harvest stopped (%s) after %s passes", state.reason, state.passes_used)
     return build_result(

@@ -1,5 +1,12 @@
 # Platform Hardening — pending controls
 
+> **Current state (2026-12-29, Sprint 013): the repository is private again.**
+> The operator set it to private after an audit found a contact's full name in
+> three sprint documents and in commits `92c2800` and `4c4f1e4`. The documents
+> are fixed; the commits and the tags since `v0.3.0` still hold the name. On the
+> free plan a private repository has no branch protection, so the controls
+> listed below as active must be re-checked after any visibility change.
+
 **Status**: CI landed 2026-08-30 (Sprint 004) and **executes since 2026-09-01**
 (Sprint 008 — evidence below). Branch protection still **blocked**.
 **Blocker**: the repository is private on a free plan, where GitHub does not
@@ -199,7 +206,7 @@ again immediately before flipping visibility:
 | Verified | Result |
 | :--- | :--- |
 | Commit history for stray exports | `git log --all --diff-filter=A --name-only -- data/` — empty, confirmed twice (Sprint 012 planning and again immediately before publishing) |
-| Contact names in documents and commit messages | Targeted greps for a filled-in real name in early sprint docs and query examples found nothing; per this row's own long-standing caveat, this is a check a person should also make, since only a human knows which name to look for |
+| Contact names in documents and commit messages | **WRONG, corrected 2026-12-29 (Sprint 013).** The name was present, inside an export filename (`data/<contacto>_<stamp>.json`) that the greps did not cover. Original claim: targeted greps for a filled-in real name in early sprint docs and query examples found nothing; per this row's own long-standing caveat, this is a check a person should also make, since only a human knows which name to look for |
 
 `agents.md RA-15` requires the same genericization for anything routed to the
 `.agents` nucleus, and every upstream finding under `docs/audits/` was
@@ -209,6 +216,7 @@ written to that standard already.
 
 | Gap | Owner |
 | :--- | :--- |
+| **Blocks publishing.** Remove the contact's name from the git history and tags: rewrite in a scratch clone, verify, then the operator pushes. Pull request refs on GitHub keep the old commits, so a new repository or a GitHub purge is also needed | Operator, after the Sprint 013 merge |
 | `test_strength_gaps` F-6 (enumeration is an unvalidated `str`) | Future sprint, carried since Sprint 010 |
 
 ## Deployment attempt — Sprint 008, PR #9 (2026-09-02)

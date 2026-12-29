@@ -26,6 +26,7 @@ which hashes and drops them. This module stores no title.
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from typing import TYPE_CHECKING, TypedDict
 
 from whatsapp_chat_extractor.writers import pseudonymous_chat_id
@@ -56,7 +57,8 @@ DEFAULT_SETTLE_MS = 1_200
 QUIET_PASSES_TO_STOP = 3
 BOTTOM_TOLERANCE_PX = 1
 # How many scroll-and-look attempts a single conversation gets before it is
-# reported missing. The hint is usually exact; three covers a list that shifted.
+# reported missing: the hint, the head of the list, then below the hint
+# (:func:`seek_target`).
 DEFAULT_SEEK_ATTEMPTS = 3
 
 # A single sweep loses conversations when the list reorders under it (882 of 899
@@ -95,11 +97,17 @@ class EnumerationResult(TypedDict):
     `enumeration` is one of `converged`, `unconverged` or `truncated`
     (`ADR-0005`). It is never a boolean, because the boolean it replaces
     reported `true` for a run that had lost 43 of 899 conversations.
+
+    `duplicate_chat_ids` holds the digest of each title that two rows of one window carried at
+    once. The digest follows the title, so those conversations are one `refs`
+    entry and all but one of them will not be exported. It is a lower bound: two
+    namesakes that never share a window are not seen (`ADR-0008`).
     """
 
     refs: list[ChatRef]
     enumeration: str
     sweeps: int
+    duplicate_chat_ids: list[str]
 
 
 def row_title(row: object) -> str:
@@ -230,11 +238,36 @@ def seek_scroll_top(index: int, *, total: int, metrics: dict[str, int]) -> int:
     return max(0, int(centred))
 
 
+def seek_target(
+    attempt: int, index: int, *, total: int, metrics: dict[str, int]
+) -> int:
+    """Where the given attempt should look for a conversation.
+
+    A list only moves one way: a conversation that receives a message jumps to
+    the head and pushes the others down. So after the hint itself comes the
+    head, and then the windows below the hint.
+
+    Args:
+        attempt: Zero-based attempt number.
+        index: Position of the conversation when it was enumerated.
+        total: How many conversations the sweep found.
+        metrics: A reading from :func:`pane_metrics`.
+
+    Returns:
+        int: The ``scrollTop`` to try.
+    """
+    if attempt == 1:
+        return 0
+    hint = seek_scroll_top(index, total=total, metrics=metrics)
+    return hint + max(0, attempt - 1) * metrics["client_height"]
+
+
 def sweep_chat_list(
     page: Page,
     *,
     max_passes: int = DEFAULT_MAX_PASSES,
     settle_ms: int = DEFAULT_SETTLE_MS,
+    duplicated: set[str] | None = None,
 ) -> list[ChatRef]:
     """Every conversation in the list, in list order, discovered once each.
 
@@ -242,6 +275,8 @@ def sweep_chat_list(
         page: WhatsApp Web page showing the chat list.
         max_passes: Hard cap on scroll passes; guarantees termination.
         settle_ms: Wait after each scroll.
+        duplicated: Collects the digests that two rows of one window shared,
+            whether or not an earlier window had already shown one of them.
 
     Returns:
         list[ChatRef]: One entry per distinct conversation, in the order it was
@@ -256,7 +291,10 @@ def sweep_chat_list(
         digests, untitled = row_digests(page)
         if untitled:
             logger.warning("%s chat-list rows had no readable title", untitled)
-        added = [digest for digest in digests if digest not in seen]
+        counts = Counter(digests)
+        if duplicated is not None:
+            duplicated.update(digest for digest, n in counts.items() if n > 1)
+        added = [digest for digest in counts if digest not in seen]
         for digest in added:
             seen.add(digest)
             refs.append({"chat_id": digest, "index": len(refs)})
@@ -316,6 +354,7 @@ def _accumulate_one_sweep(
     *,
     max_passes: int,
     settle_ms: int,
+    duplicated: set[str],
 ) -> tuple[bool, int]:
     """Sweep once from the head and merge what it found into ``seen``.
 
@@ -325,13 +364,16 @@ def _accumulate_one_sweep(
             place, so the union survives across sweeps.
         max_passes: Hard cap on scroll passes within this sweep.
         settle_ms: Wait after each scroll.
+        duplicated: Digests that two rows of one window shared. Mutated in place.
 
     Returns:
         tuple[bool, int]: Whether the pane foot was reached, and how many
             conversations this sweep contributed that were not already known.
     """
     scroll_pane_to(page, 0, settle_ms=settle_ms)
-    found = sweep_chat_list(page, max_passes=max_passes, settle_ms=settle_ms)
+    found = sweep_chat_list(
+        page, max_passes=max_passes, settle_ms=settle_ms, duplicated=duplicated
+    )
     reached_bottom = sweep_reached_bottom(page)
     added = [ref["chat_id"] for ref in found if ref["chat_id"] not in seen]
     seen.update(dict.fromkeys(added))
@@ -364,12 +406,14 @@ def sweep_until_stable(
             how many sweeps were performed.
     """
     seen: dict[str, None] = {}
+    duplicated: set[str] = set()
     stable_sweeps = 0
     sweeps = 0
     reached_bottom = False
     for _ in range(max(1, max_sweeps)):
         reached_bottom, added = _accumulate_one_sweep(
-            page, seen, max_passes=max_passes, settle_ms=settle_ms
+            page, seen, max_passes=max_passes, settle_ms=settle_ms,
+            duplicated=duplicated,
         )
         sweeps += 1
         stable_sweeps = stable_sweeps + 1 if not added else 0
@@ -384,7 +428,10 @@ def sweep_until_stable(
     refs: list[ChatRef] = [
         {"chat_id": chat_id, "index": index} for index, chat_id in enumerate(seen)
     ]
-    return {"refs": refs, "enumeration": verdict, "sweeps": sweeps}
+    return {
+        "refs": refs, "enumeration": verdict, "sweeps": sweeps,
+        "duplicate_chat_ids": sorted(duplicated),
+    }
 
 
 def open_chat_by_digest(
@@ -421,8 +468,8 @@ def open_chat_by_digest(
     from whatsapp_chat_extractor.export_one import read_open_chat_title
 
     for attempt in range(attempts):
-        target = seek_scroll_top(
-            ref["index"] + attempt, total=total, metrics=pane_metrics(page)
+        target = seek_target(
+            attempt, ref["index"], total=total, metrics=pane_metrics(page)
         )
         scroll_pane_to(page, target, settle_ms=settle_ms)
         match = find_row(page.query_selector_all(CHAT_ROW_SELECTOR), ref["chat_id"])

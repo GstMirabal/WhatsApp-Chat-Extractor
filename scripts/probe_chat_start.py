@@ -832,15 +832,34 @@ def _probe_chat_list(page: Page, args: argparse.Namespace) -> list[dict[str, Any
         logger.info("Probing chat list row %s of %s", index + 1, args.from_list)
         chat = probe_chat_at(page, index, max_passes=args.max_passes)
         digest = chat.get("chat_id")
-        if digest and digest in seen:
+        if digest in seen:
             chat = {
                 "chat_id": None,
                 "error": "Chat list reordered: this row repeats an earlier chat",
                 "opening": chat.get("opening"),
             }
-        elif digest:
+        if digest:
             seen.add(digest)
         chats.append(chat)
+    return chats
+
+
+def _probe_requested_chats(
+    page: Page, args: argparse.Namespace
+) -> list[dict[str, Any]]:
+    """Probe the chat-list rows and the named chats the command line asked for.
+
+    Args:
+        page: Ready WhatsApp Web page.
+        args: Parsed command line.
+
+    Returns:
+        list[dict[str, Any]]: One entry per chat probed.
+    """
+    chats = _probe_chat_list(page, args) if args.from_list else []
+    for query in args.query:
+        logger.info("Probing chat %s of %s", len(chats) + 1, len(args.query))
+        chats.append(probe_one_chat(page, query, max_passes=args.max_passes))
     return chats
 
 
@@ -855,17 +874,12 @@ def _run_probes(args: argparse.Namespace) -> dict[str, Any]:
     """
     from playwright.sync_api import sync_playwright
 
-    chats: list[dict[str, Any]] = []
     with sync_playwright() as playwright:
         context = launch_context(playwright, profile_dir=args.profile_dir)
         try:
             page = open_whatsapp(context)
             wait_until_ready(page)
-            if args.from_list:
-                chats = _probe_chat_list(page, args)
-            for query in args.query:
-                logger.info("Probing chat %s of %s", len(chats) + 1, len(args.query))
-                chats.append(probe_one_chat(page, query, max_passes=args.max_passes))
+            chats = _probe_requested_chats(page, args)
         finally:
             context.close()
     return {

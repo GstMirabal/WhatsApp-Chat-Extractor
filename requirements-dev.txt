@@ -1,0 +1,11 @@
+# Exact versions CI and the operator install. `pyproject.toml` keeps the ranges
+# the package supports; this file pins what was tested, so a new release cannot
+# turn CI red on a commit that changed nothing. Dependabot proposes the bumps.
+greenlet==3.5.6
+iniconfig==2.3.1
+packaging==26.4
+playwright==1.66.1
+pluggy==1.7.0
+pygments==2.21.1
+pytest==9.2.0
+ruff==0.17.8

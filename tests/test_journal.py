@@ -248,3 +248,75 @@ def test_the_journal_carries_no_conversation_title(tmp_path: Path) -> None:
     assert "Ana" not in path.read_text(encoding="utf-8")
     for outcome in read_journal(path)[1]:
         assert "title" not in outcome
+
+
+@pytest.mark.parametrize(
+    ("tail", "kept"),
+    [
+        (b'{"record": "outcome", "chat_id": "chat_dd', 0),
+        ("{\"record\": \"outcome\", \"reason\": \"caf\u00e9".encode()[:-1], 0),
+        (json.dumps({"record": "outcome", **failed("chat_ddd", index=3, reason="x")})
+         .encode(), 1),
+    ],
+    ids=["cut mid-json", "cut mid-character", "only the newline is missing"],
+)
+def test_a_torn_journal_can_be_resumed_and_read_back(
+    tmp_path: Path, tail: bytes, kept: int
+) -> None:
+    """Sprint 013 F2: `--resume` appended to the torn line, so the journal the
+    crash had left readable stopped being readable once the run was resumed.
+    """
+    path = a_journal(tmp_path, three_outcomes())
+    with path.open("ab") as handle:
+        handle.write(tail)
+
+    with open_journal(RUN_ID, data_dir=tmp_path) as resumed:
+        append_outcome(resumed, failed("chat_eee", index=4, reason="y"))
+
+    _, outcomes = read_journal(path)
+    assert [o["chat_id"] for o in outcomes] == [
+        "chat_aaa", "chat_bbb", "chat_ccc", *["chat_ddd"] * kept, "chat_eee",
+    ]
+
+
+def test_opening_an_intact_journal_changes_no_byte(tmp_path: Path) -> None:
+    path = a_journal(tmp_path, three_outcomes())
+    before = path.read_bytes()
+    open_journal(RUN_ID, data_dir=tmp_path).close()
+    assert path.read_bytes() == before
+
+
+def test_a_resume_replaces_the_enumeration_but_not_the_start(tmp_path: Path) -> None:
+    """Sprint 013 F6: a run resumed after an unconverged sweep could never be
+    reported whole, because the first header's verdict outlived the second."""
+    a_journal(tmp_path, three_outcomes())
+    with open_journal(RUN_ID, data_dir=tmp_path) as resumed:
+        write_header(
+            resumed, run_id=RUN_ID, started_at="2026-09-03T11:00:00Z",
+            chats_enumerated=5, enumeration="unconverged", sweeps=8,
+        )
+
+    header, _ = read_journal(journal_path(RUN_ID, data_dir=tmp_path))
+    assert header is not None
+    assert header["started_at"] == "2026-09-02T09:00:00Z"
+    assert (header["chats_enumerated"], header["enumeration"], header["sweeps"]) == (
+        5, "unconverged", 8,
+    )
+
+
+@pytest.mark.parametrize("ending", [b"\n", b"\n\n", b" \n"])
+def test_a_broken_last_line_is_mended_even_when_a_newline_follows_it(
+    tmp_path: Path, ending: bytes
+) -> None:
+    """Gate 1 Q6: the reader tolerated the line until a resume appended to it."""
+    outcomes = three_outcomes()
+    path = a_journal(tmp_path, outcomes)
+    with path.open("ab") as handle:
+        handle.write(b'{"record": "outc' + ending)
+    with open_journal(RUN_ID, data_dir=tmp_path) as resumed:
+        append_outcome(resumed, outcomes[0])
+    try:
+        _, read = read_journal(path)
+    except ValueError:
+        pytest.fail("the resumed journal cannot be read")
+    assert read == [*outcomes, outcomes[0]]
