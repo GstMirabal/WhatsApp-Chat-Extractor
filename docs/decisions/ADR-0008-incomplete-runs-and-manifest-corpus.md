@@ -24,13 +24,14 @@ over a corpus with a hole in it, and one in which it could not build a corpus.
 | # | Decision | Consequence accepted |
 | :--- | :--- | :--- |
 | D1 | A harvest that reads no message stops as `no_messages`, which is `truncated` | A conversation that really is empty makes its run exit `3` and is retried on every resume |
-| D2 | `export-all` exits `3` when any conversation is `truncated`, and `--resume` retries it | An export is replaced only by another export: a failed retry keeps the first file |
-| D3 | `duplicate_titles` is counted, recorded in the journal header and the manifest, and makes the run exit `3` | It is a lower bound. Two namesakes that never share a rendered window are not seen. The remedy is renaming a contact |
+| D2 | `export-all` exits `3` when any conversation is `truncated`, and `--resume` retries it | An export is replaced only by another export, and by a `truncated` one only when that holds no fewer messages |
+| D3 | The journal header records the `chat_id` of each shared title and the manifest their number, `duplicate_titles`, which makes the run exit `3` | It is a lower bound. Two namesakes that never share a rendered window are not seen. The remedy is renaming a contact and resuming: both conversations are then exported again |
 | D4 | `consolidate` reads the files one run manifest names: `--from-manifest`, or the newest | After a `--limit 3` run the default corpus holds 3 conversations. Files from `export-one` are in no manifest |
 | D5 | In a group, a speaker label is never compared with the title. The bubble tail or the sent check decides, else `unknown` | More `unknown` in groups. Files already written keep the wrong `me` until re-exported |
 
-`duplicate_titles` is additive in the manifest (v2) and the journal (v1): a file
-written earlier has no such key, and readers take its absence as 0.
+`duplicate_titles` in the manifest (v2) and `duplicate_chat_ids` in the journal
+(v1) are additive: a file written earlier has no such key, and readers take its
+absence as none.
 
 ## 3. Alternatives rejected
 
