@@ -27,8 +27,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 ### Fixed
 
 - A browser error on one conversation no longer ends the whole run (`2a9b2f0`).
-- A journal cut mid-line can be resumed and read back (`49456c8`).
-- A harvest that reads no message is `truncated`, not `unproven` (`ff51c81`).
+- A journal cut mid-line can be resumed and read back (`49456c8`, `ed96af1`).
+- A harvest that reads no message is `truncated`, not `unproven` or `proven`
+  (`ff51c81`, `84082bb`).
 - A resumed run is judged by its latest enumeration (`beb2425`).
 - `--resume` with `--limit` no longer marks an exported chat as skipped (`fdfd3db`).
 - Group members' messages are no longer attributed to the operator (`eaee800`).
