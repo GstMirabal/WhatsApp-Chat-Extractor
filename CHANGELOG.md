@@ -15,6 +15,33 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - `794bffa`: bump `actions/checkout` from 4 to 7 (reconciled in `#013`).
 - `c5ea125`: record the public-repository actions as applied in
   `docs/PLATFORM_HARDENING.md` (reconciled in `#013`).
+- `consolidate` reads the files one run manifest names instead of every file
+  (`d5469fc`). **Behaviour change** (`ADR-0008`).
+- `export-all` exits `3` when a conversation is truncated, and `--resume`
+  retries it (`67909ea`). **Behaviour change** (`ADR-0008`).
+- Dependencies pinned in `requirements-dev.txt` and used by CI: Playwright
+  1.66.1, pytest 9.2.0, ruff 0.17.8 (`100c09e`, `4d4a7bf`).
+- `.agents` pinned to v4.46.0 with its settings (`6596088`, `96cb64c`,
+  `c43f682`); two `.gitignore` lines that hid new host commands removed (`b485d45`).
+
+### Fixed
+
+- A browser error on one conversation no longer ends the whole run (`2a9b2f0`).
+- A journal cut mid-line can be resumed and read back (`49456c8`).
+- A harvest that reads no message is `truncated`, not `unproven` (`ff51c81`).
+- A resumed run is judged by its latest enumeration (`beb2425`).
+- `--resume` with `--limit` no longer marks an exported chat as skipped (`fdfd3db`).
+- Group members' messages are no longer attributed to the operator (`eaee800`).
+- Conversations sharing a title are reported (`485929d`).
+- A conversation that moved in the list is looked for at its head (`ac9ff17`).
+
+### Security
+
+- A contact's full name removed from three sprint documents (`402416e`,
+  `c32bdfa`, `cc1b0f6`). It is still in the git history: see
+  `docs/PLATFORM_HARDENING.md`.
+- New files under `data/` are readable only by their owner, and exports are
+  renamed into place so a crash leaves no partial file (`731c9e0`).
 
 ## [0.11.0] - 2026-09-16
 
