@@ -39,6 +39,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - A retry never replaces an export that holds more messages (`b09f768`, `a110709`).
 - `consolidate` refuses a missing manifest without a traceback and warns when the
   run was incomplete (`aadf4ac`, `55f72a4`).
+- `recover` names the conversations a run never reached, and no longer exits `0`
+  when the outcome of a chat that left the list hides one (`61f71db`).
 - A conversation that moved in the list is looked for at its head (`ac9ff17`).
 
 ### Security
