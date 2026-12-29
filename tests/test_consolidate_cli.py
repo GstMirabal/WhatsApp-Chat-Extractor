@@ -252,3 +252,31 @@ def test_a_manifest_naming_a_missing_file_exits_two(tmp_path: Path) -> None:
     args = _consolidate_args(tmp_path)
     assert args.func(args) == 2
     assert list(tmp_path.glob("corpus_*.ndjson")) == []
+
+
+def test_a_mistyped_manifest_is_refused_without_a_traceback(tmp_path: Path) -> None:
+    """Gate 1 Q7."""
+    argv = ["consolidate", "--data-dir", str(tmp_path), "--from-manifest"]
+    args = cli.build_parser().parse_args([*argv, str(tmp_path / "typo.json")])
+    try:
+        code = args.func(args)
+    except OSError as exc:
+        pytest.fail(f"escaped as {type(exc).__name__}")
+    assert code == 2
+
+
+def test_a_corpus_from_an_incomplete_run_says_so(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Gate 1 Q8."""
+    manifest = {
+        "chats": [], "enumeration": "unconverged", "duplicate_titles": 1,
+        "counts": {"exported": 0, "failed": 2, "skipped": 0, "truncated": 1},
+    }
+    path = tmp_path / "run_manifest_20260101T000000Z.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    args = cli.build_parser().parse_args(["consolidate", "--data-dir", str(tmp_path)])
+    assert args.func(args) == 0
+    assert (
+        "2 failed, 1 truncated, 1 shared title(s), chat list unconverged" in caplog.text
+    )

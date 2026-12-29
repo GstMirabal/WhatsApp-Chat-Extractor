@@ -119,8 +119,11 @@ def _manifest_chat_paths(manifest: Path, data_dir: Path) -> list[Path]:
         ValueError: If the manifest has no ``chats`` list, or names a file that
             is not under ``data_dir``. A corpus missing a conversation its own
             manifest claims must not be written as if it were whole.
+            Also if the manifest itself does not exist.
         OSError: If the manifest cannot be read.
     """
+    if not manifest.is_file():
+        raise ValueError(f"{manifest} is not a file")
     record = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(record, dict) or not isinstance(record.get("chats"), list):
         # ValueError, not TypeError: `cmd_consolidate` turns it into exit 2.
@@ -212,6 +215,29 @@ def select_manifest(data_dir: Path, from_manifest: Path | None) -> Path | None:
         return from_manifest
     manifests = sorted(data_dir.glob(MANIFEST_FILE_GLOB), key=lambda path: path.name)
     return manifests[-1] if manifests else None
+
+
+def describe_holes(manifest: Path) -> str:
+    """What the run a corpus comes from is known to be missing.
+
+    Args:
+        manifest: A manifest :func:`read_chat_files` has already accepted.
+
+    Returns:
+        str: The reasons, comma separated, or ``""`` for a run with none. A
+            field an older manifest does not carry counts as no reason.
+    """
+    record = json.loads(manifest.read_text(encoding="utf-8"))
+    counts = record.get("counts", {})
+    reasons = [
+        f"{counts[key]} {key}"
+        for key in ("failed", "skipped", "truncated") if counts.get(key)
+    ]
+    if record.get("duplicate_titles"):
+        reasons.append(f"{record['duplicate_titles']} shared title(s)")
+    if record.get("enumeration", "converged") != "converged":
+        reasons.append(f"chat list {record['enumeration']}")
+    return ", ".join(reasons)
 
 
 def resolve_source_run(data_dir: Path, from_manifest: Path | None) -> str:

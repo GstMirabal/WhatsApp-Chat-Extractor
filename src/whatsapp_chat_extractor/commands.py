@@ -30,6 +30,7 @@ from whatsapp_chat_extractor.chat_list import (
 )
 from whatsapp_chat_extractor.consolidate import (
     build_header,
+    describe_holes,
     read_chat_files,
     resolve_source_run,
     select_manifest,
@@ -723,13 +724,15 @@ def cmd_consolidate(args: argparse.Namespace) -> int:
     a machine without Chromium must still be able to do (`§D4`).
 
     Returns:
-        int: ``0`` on success, ``2`` if `consolidate` rejected the input
+        int: ``0`` on success, with a warning when the run itself was
+            incomplete; ``2`` if `consolidate` rejected the input
             (duplicate ``chat_id``, a file that is not schema v6, or a manifest
             that names a missing file).
     """
     try:
         manifest = select_manifest(args.data_dir, args.from_manifest)
         chats = read_chat_files(args.data_dir, manifest)
+        holes = describe_holes(manifest) if manifest else ""
         source_run = resolve_source_run(args.data_dir, args.from_manifest)
         out_path = args.out or args.data_dir / f"corpus_{source_run}.ndjson"
         header = build_header(chats, source_run)
@@ -737,5 +740,7 @@ def cmd_consolidate(args: argparse.Namespace) -> int:
     except ValueError as exc:
         logger.error("%s", exc)
         return 2
+    if holes:
+        logger.warning("The run behind this corpus is incomplete: %s", holes)
     print(out_path)
     return 0
