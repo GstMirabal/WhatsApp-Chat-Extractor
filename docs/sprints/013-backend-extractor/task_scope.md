@@ -19,11 +19,11 @@ write. A `fix(` commit also carries its paired test (`agents.md §2`).
 | 10 | `.gitignore` | modify | low | `implementer_agent` | opus | medium | ✅ `b485d45` |
 | 11 | `requirements-dev.txt` | create | low | `implementer_agent` | opus | medium | ✅ `100c09e` |
 | 12 | `.github/workflows/ci.yml` | modify | low | `implementer_agent` | opus | medium | ✅ `4d4a7bf` |
-| 13 | `src/whatsapp_chat_extractor/journal.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `a110709` |
-| 14 | `src/whatsapp_chat_extractor/manifest.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `b98918b` |
+| 13 | `src/whatsapp_chat_extractor/journal.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `61f71db` |
+| 14 | `src/whatsapp_chat_extractor/manifest.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `61f71db` |
 | 15 | `src/whatsapp_chat_extractor/consolidate.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `55f72a4` |
 | 16 | `src/whatsapp_chat_extractor/history.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `84082bb` |
-| 17 | `src/whatsapp_chat_extractor/commands.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `a110709` |
+| 17 | `src/whatsapp_chat_extractor/commands.py` | modify | medium | `implementer_agent` | opus | medium | ✅ `61f71db` |
 | 18 | `docs/RUNBOOK.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `2c022b6` |
 | 19 | `README.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `abc3b1f` |
 | 20 | `docs/architecture/EXTRACTOR_BLUEPRINT.md` | modify | low | `doc_orchestrator` | opus | medium | ✅ `fb1c9f9` |
