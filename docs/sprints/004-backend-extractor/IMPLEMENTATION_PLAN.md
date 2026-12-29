@@ -12,7 +12,7 @@
 ## Context
 
 P1 (#003) demostró la cadena completa en Mac: QR → sesión persistente → un chat →
-JSON en `data/`. La prueba produjo `data/Contact_Name_20260827T152444Z.json`
+JSON en `data/`. La prueba produjo `data/<contacto>_20260827T152444Z.json`
 con **84 mensajes**, capturados con `--scroll-passes 8`.
 
 Ese fichero no cumple su propósito declarado. El destino del JSON es **corpus de
@@ -24,7 +24,7 @@ arbitrario de scrolls no es un entregable parcial, es un entregable inválido.
 | Figura | Valor | Reproduce |
 | :--- | :--- | :--- |
 | Base SHA | `b090ed3` | `git rev-parse HEAD` (= `last_close_commit` del ancla) |
-| Mensajes P1 | 84 | `python3 -c "import json;print(len(json.load(open('data/Contact_Name_20260827T152444Z.json'))['messages']))"` |
+| Mensajes P1 | 84 | `python3 -c "import json;print(len(json.load(open('data/<contacto>_20260827T152444Z.json'))['messages']))"` |
 | Código actual | 655 líneas, 5 módulos | `find src -name '*.py' \| xargs wc -l \| tail -1` |
 | Tests actuales | 106 líneas, 2 suites | `wc -l tests/*.py` |
 | Criterio de salida | Un chat → JSON con `complete: true` y `message_count` > 84 | Ver §Verification |
