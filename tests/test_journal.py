@@ -302,3 +302,21 @@ def test_a_resume_replaces_the_enumeration_but_not_the_start(tmp_path: Path) -> 
     assert (header["chats_enumerated"], header["enumeration"], header["sweeps"]) == (
         5, "unconverged", 8,
     )
+
+
+@pytest.mark.parametrize("ending", [b"\n", b"\n\n", b" \n"])
+def test_a_broken_last_line_is_mended_even_when_a_newline_follows_it(
+    tmp_path: Path, ending: bytes
+) -> None:
+    """Gate 1 Q6: the reader tolerated the line until a resume appended to it."""
+    outcomes = three_outcomes()
+    path = a_journal(tmp_path, outcomes)
+    with path.open("ab") as handle:
+        handle.write(b'{"record": "outc' + ending)
+    with open_journal(RUN_ID, data_dir=tmp_path) as resumed:
+        append_outcome(resumed, outcomes[0])
+    try:
+        _, read = read_journal(path)
+    except ValueError:
+        pytest.fail("the resumed journal cannot be read")
+    assert read == [*outcomes, outcomes[0]]

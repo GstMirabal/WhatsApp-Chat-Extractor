@@ -85,10 +85,10 @@ def journal_path(run_id: str, data_dir: Path | None = None) -> Path:
 def mend_torn_tail(path: Path) -> None:
     """Make an interrupted NDJSON file safe to append to.
 
-    A crash mid-write leaves a last line with no newline, and the next append
-    would land on that same line: one broken record in the *middle* of the file,
-    which :func:`read_journal` rightly refuses. The torn bytes are cut, because
-    the record they belonged to was never complete; a last line that is whole
+    A crash mid-write leaves a last line that is not a record, usually with no
+    newline, and the next append would leave it in the *middle* of the file,
+    which :func:`read_journal` rightly refuses. That line is cut, whether or not
+    a newline follows it, because no reader can use it; a last line that is whole
     and only lost its newline gets the newline back.
 
     Args:
@@ -100,10 +100,12 @@ def mend_torn_tail(path: Path) -> None:
     if not path.is_file():
         return
     content = path.read_bytes()
-    if not content or content.endswith(b"\n"):
+    # `read_journal` skips blank lines, so the last record is above them.
+    written = content.rstrip()
+    keep = written.rfind(b"\n") + 1
+    whole = _decode_line(written[keep:]) is not None
+    if not written or (whole and content.endswith(b"\n")):
         return
-    keep = content.rfind(b"\n") + 1
-    whole = _decode_line(content[keep:]) is not None
     with path.open("r+b") as handle:
         if whole:
             handle.seek(0, os.SEEK_END)
