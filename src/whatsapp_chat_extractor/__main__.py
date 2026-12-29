@@ -221,7 +221,8 @@ def _add_consolidate(sub: argparse._SubParsersAction) -> None:
     """
     consolidate = sub.add_parser(
         "consolidate",
-        help="Join data/chat_*.json into one NDJSON corpus. Opens no browser",
+        help="Join one run's chat_*.json files into one NDJSON corpus. Opens no "
+             "browser",
     )
     consolidate.add_argument(
         "--data-dir", type=Path, default=DEFAULT_DATA_DIR,
@@ -230,8 +231,9 @@ def _add_consolidate(sub: argparse._SubParsersAction) -> None:
     )
     consolidate.add_argument(
         "--from-manifest", type=Path, default=None,
-        help="Name the source run from this manifest path explicitly, instead "
-             "of picking the newest run_manifest_*.json under --data-dir",
+        help="Join the files this run manifest names, instead of those of the "
+             "newest run_manifest_*.json under --data-dir. With no manifest at "
+             "all, every chat_*.json is joined",
     )
     consolidate.add_argument(
         "--out", type=Path, default=None,

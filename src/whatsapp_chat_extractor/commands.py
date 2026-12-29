@@ -31,6 +31,7 @@ from whatsapp_chat_extractor.consolidate import (
     build_header,
     read_chat_files,
     resolve_source_run,
+    select_manifest,
     write_corpus,
 )
 from whatsapp_chat_extractor.export_one import open_chat_by_query
@@ -621,17 +622,22 @@ def cmd_recover(args: argparse.Namespace) -> int:
 
 
 def cmd_consolidate(args: argparse.Namespace) -> int:
-    """Join every per-conversation export under ``data_dir`` into one NDJSON.
+    """Join the per-conversation exports of one run into one NDJSON.
+
+    The run is the one ``--from-manifest`` names, or the newest manifest under
+    ``data_dir``. With no manifest at all, every export file is joined.
 
     Opens no browser: reading the export files and writing one corpus is work
     a machine without Chromium must still be able to do (`§D4`).
 
     Returns:
         int: ``0`` on success, ``2`` if `consolidate` rejected the input
-            (duplicate ``chat_id``, or a file that is not schema v6).
+            (duplicate ``chat_id``, a file that is not schema v6, or a manifest
+            that names a missing file).
     """
     try:
-        chats = read_chat_files(args.data_dir)
+        manifest = select_manifest(args.data_dir, args.from_manifest)
+        chats = read_chat_files(args.data_dir, manifest)
         source_run = resolve_source_run(args.data_dir, args.from_manifest)
         out_path = args.out or args.data_dir / f"corpus_{source_run}.ndjson"
         header = build_header(chats, source_run)

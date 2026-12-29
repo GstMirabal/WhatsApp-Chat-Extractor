@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from whatsapp_chat_extractor import __main__ as cli
+from whatsapp_chat_extractor.manifest import exported, failed
 from whatsapp_chat_extractor.writers import MessageRecord, build_export
 
 
@@ -70,6 +71,16 @@ def _write_chat_file(data_dir: Path, filename: str, chat: dict) -> Path:
     path = data_dir / filename
     path.write_text(json.dumps(chat, ensure_ascii=False), encoding="utf-8")
     return path
+
+
+def _write_manifest(path: Path, files: list[str]) -> None:
+    """Write a run manifest that records each of `files` as exported."""
+    chats = [
+        exported(f"chat_{n}", index=n, completeness="unproven", message_count=1, file=f)
+        for n, f in enumerate(files)
+    ]
+    chats.append(failed("chat_lost", index=len(files), reason="synthetic"))
+    path.write_text(json.dumps({"chats": chats}), encoding="utf-8")
 
 
 def _consolidate_args(data_dir: Path, extra: list[str] | None = None) -> argparse.Namespace:
@@ -150,8 +161,8 @@ def test_from_manifest_flag_overrides_newest_manifest_scan(tmp_path: Path) -> No
     _write_chat_file(tmp_path, "chat_1.json", _synthetic_chat("Ana"))
     older = tmp_path / "run_manifest_aaa_older.json"
     newer = tmp_path / "run_manifest_zzz_newer.json"
-    older.write_text("{}", encoding="utf-8")
-    newer.write_text("{}", encoding="utf-8")
+    _write_manifest(older, ["chat_1.json"])
+    _write_manifest(newer, [])
     args = _consolidate_args(tmp_path, ["--from-manifest", str(older)])
 
     exit_code = args.func(args)
@@ -205,3 +216,39 @@ def test_consolidate_runs_with_playwright_unimportable(
     exit_code = args.func(args)
 
     assert exit_code == 0
+
+
+def test_two_runs_of_one_chat_consolidate_the_newest_run(tmp_path: Path) -> None:
+    """Sprint 013 F7: a daily export leaves two files per conversation, and the
+    duplicate abort made `consolidate` unusable from the second day on.
+    """
+    old, new = _synthetic_chat("Ana"), _synthetic_chat("Ana")
+    new["messages"][0]["body"] = "newer"
+    _write_chat_file(tmp_path, "chat_a_1.json", old)
+    _write_chat_file(tmp_path, "chat_a_2.json", new)
+    _write_manifest(tmp_path / "run_manifest_1.json", ["chat_a_1.json"])
+    _write_manifest(tmp_path / "run_manifest_2.json", ["chat_a_2.json"])
+
+    args = _consolidate_args(tmp_path)
+    assert args.func(args) == 0
+    lines = (tmp_path / "corpus_2.ndjson").read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 2
+    assert json.loads(lines[1])["messages"][0]["body"] == "newer"
+
+
+@pytest.mark.parametrize("content", ["{}", "[]", '{"chats": 3}', "not json"])
+def test_an_unusable_manifest_exits_two(tmp_path: Path, content: str) -> None:
+    _write_chat_file(tmp_path, "chat_1.json", _synthetic_chat("Ana"))
+    (tmp_path / "run_manifest_1.json").write_text(content, encoding="utf-8")
+    args = _consolidate_args(tmp_path)
+    assert args.func(args) == 2
+    assert list(tmp_path.glob("corpus_*.ndjson")) == []
+
+
+def test_a_manifest_naming_a_missing_file_exits_two(tmp_path: Path) -> None:
+    """A corpus short of a conversation its manifest claims is not whole."""
+    _write_chat_file(tmp_path, "chat_1.json", _synthetic_chat("Ana"))
+    _write_manifest(tmp_path / "run_manifest_1.json", ["chat_1.json", "chat_gone.json"])
+    args = _consolidate_args(tmp_path)
+    assert args.func(args) == 2
+    assert list(tmp_path.glob("corpus_*.ndjson")) == []
