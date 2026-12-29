@@ -66,6 +66,13 @@ human, who approved them in chat on 2026-12-29. Before round 4 the remediator ra
 changes: no exit `0` hid a conversation. The same histories on `e8b7ff8` (5,000)
 gave 98 wrong exits.
 
+**Live test deferred.** On 2026-12-29 the human decided in chat not to test
+against real WhatsApp Web for now, because the tool had completed an export
+before this sprint. That export ran the earlier code, so nothing changed here has
+run against the real page. Open until then: the plan's second abort criterion
+(chats with visible messages marked `truncated`), false `duplicate_titles`, group
+detection, and Playwright 1.66.1.
+
 ### Remediation notes
 
 | Gate | Round | Command | Exit |
