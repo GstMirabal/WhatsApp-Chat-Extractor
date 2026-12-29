@@ -40,3 +40,21 @@ def test_one_message_is_enough_for_an_ordinary_stall(
     harvest = harvest_history(BlankPage())
     assert harvest["stopped_reason"] == "stalled"
     assert harvest["completeness"] == "unproven"
+
+
+def test_a_start_marker_does_not_prove_a_chat_nothing_was_read_from() -> None:
+    """Gate 1 Q4: a marker with no readable row was `proven`, exit 0."""
+
+    class OnlyTheMarker(BlankPage):
+        def query_selector(self, selector: str) -> object | None:
+            return object() if selector in export_one.CHAT_START_SELECTORS else None
+
+    harvest = harvest_history(OnlyTheMarker())
+    assert harvest["stopped_reason"] == "no_messages"
+    assert harvest["completeness"] == "truncated"
+
+
+def test_a_deadline_with_no_message_keeps_its_own_reason() -> None:
+    harvest = harvest_history(BlankPage(), deadline_seconds=0)
+    assert harvest["stopped_reason"] == "deadline"
+    assert harvest["completeness"] == "truncated"

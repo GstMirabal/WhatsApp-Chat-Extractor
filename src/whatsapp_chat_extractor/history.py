@@ -54,9 +54,10 @@ STOP_LOADING_UNRESOLVED = "loading_unresolved"
 # `truncated` in `classify_completeness` — the same way `STOP_LOADING_UNRESOLVED`
 # already does: a deadline is a budget, never proof of having arrived anywhere.
 STOP_DEADLINE = "deadline"
-# Sprint 013 F3: the panel went quiet without one message ever being read. That
-# is what every conversation looks like the day WhatsApp renames the message row,
-# so it is `truncated`, never the ordinary `unproven` of a chat read to its top.
+# Sprint 013 F3: the harvest reached what looks like the top without one message
+# ever being read. That is what every conversation looks like the day WhatsApp
+# renames the message row, so it is `truncated`, never the `unproven` or `proven`
+# of a chat read to its top.
 STOP_NO_MESSAGES = "no_messages"
 
 # Only a start-of-conversation marker proves the whole history was read.
@@ -528,7 +529,8 @@ def harvest_history(
             start_time=start_time, deadline_seconds=deadline_seconds,
         )
 
-    if state.reason == STOP_STALLED and not len(accumulator):
+    # The other reasons are `truncated` already, and say better what happened.
+    if state.reason in (STOP_STALLED, STOP_CHAT_START) and not len(accumulator):
         state.reason = STOP_NO_MESSAGES
 
     logger.info("Harvest stopped (%s) after %s passes", state.reason, state.passes_used)
