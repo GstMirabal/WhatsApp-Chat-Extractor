@@ -21,7 +21,7 @@
 | A | 5-12 | Reconciliation, configuration, pinned dependencies | ✅ done |
 | B | 13-17, 21-25 | F1 to F12 | ✅ done |
 | C | 18-20, 26 | Documentation | ✅ done |
-| Phase 8 (Sprint Closeout) | — | `host_term_scan`: not run: no outbox. `NOTICE.md`: nothing vendored, no change needed | 🟡 see `PHASE_REGISTER.md` |
+| Phase 8 (Sprint Closeout) | — | `host_term_scan`: not run: no outbox. `NOTICE.md`: nothing vendored, no change needed | ✅ done, with one exception accepted by the human: `PHASE_REGISTER.md` |
 
 ## Double-Gate
 
