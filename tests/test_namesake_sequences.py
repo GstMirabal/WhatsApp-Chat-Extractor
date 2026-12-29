@@ -14,7 +14,9 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import logging
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -25,6 +27,14 @@ from whatsapp_chat_extractor.writers import pseudonymous_chat_id
 
 RUN_ID = "20260101T000000Z"
 EVERYONE = {"first", "second", "other"}
+
+
+@pytest.fixture(autouse=True)
+def quiet() -> Iterator[None]:
+    """Capturing the log of thousands of runs takes longer than the runs."""
+    logging.disable(logging.CRITICAL)
+    yield
+    logging.disable(logging.NOTSET)
 
 
 class Pass(NamedTuple):
@@ -56,15 +66,10 @@ def the_passes(*, renamed: bool) -> list[Pass]:
     ]
 
 
-def the_sequences() -> list[tuple[list[Pass], int, str]]:
-    """Each sequence, the position of the rename in it, and who was renamed."""
-    found = []
-    for before, who in itertools.product((1, 2, 3), ("first", "second")):
-        steps = [the_passes(renamed=n >= before) for n in range(3)]
-        if before == 3 and who == "second":
-            continue
-        found += [(list(passes), before, who) for passes in itertools.product(*steps)]
-    return found
+def the_sequences(before: int) -> list[tuple[Pass, ...]]:
+    """Each sequence of three passes with the rename before number ``before``."""
+    steps = [the_passes(renamed=n >= before) for n in range(3)]
+    return list(itertools.product(*steps))
 
 
 def run_pass(
@@ -101,8 +106,12 @@ def run_pass(
         return cli.cmd_recover(args)
 
 
+@pytest.mark.parametrize(
+    ("before", "who"),
+    [(1, "first"), (1, "second"), (2, "first"), (2, "second"), (3, "nobody")],
+)
 def test_no_sequence_of_passes_hides_a_missing_namesake(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, before: int, who: str
 ) -> None:
     monkeypatch.setattr(os, "fsync", lambda fd: None)
     monkeypatch.setattr(
@@ -114,7 +123,7 @@ def test_no_sequence_of_passes_hides_a_missing_namesake(
         lambda page, who, args: ({"completeness": "unproven", "messages": [1]}, Path(who)),
     )
     lost, whole = [], 0
-    for number, (passes, before, who) in enumerate(the_sequences()):
+    for number, passes in enumerate(the_sequences(before)):
         if not any(step.side_by_side for step in passes[:before]):
             continue
         data_dir, seen = tmp_path / str(number), False
@@ -130,6 +139,7 @@ def test_no_sequence_of_passes_hides_a_missing_namesake(
             [manifest] = data_dir.glob("run_manifest_*.json")
             chats = json.loads(manifest.read_text(encoding="utf-8"))["chats"]
             if {chat["file"] for chat in chats} != EVERYONE:
-                lost.append((position, passes, before, who))
+                lost.append((position, passes))
     assert lost == []
-    assert whole > 0, "no sequence ever succeeded, so nothing was checked"
+    # With nobody renamed no pass may ever claim to be whole.
+    assert (whole > 0) == (who != "nobody")
