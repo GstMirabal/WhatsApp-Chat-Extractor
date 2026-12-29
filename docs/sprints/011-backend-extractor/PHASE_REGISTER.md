@@ -48,7 +48,7 @@ broken the two-header regression test's guarantee. QA Round 2 re-audited all
 returned `APPROVED`/`none`.
 
 Tester Agent's Gate 2 pass measured a real pre-sprint baseline (294 passed / 1
-skipped on `main` at `136c1e1`, exported via `git archive` rather than
+skipped on `main` at `92c4614`, exported via `git archive` rather than
 assumed) against the branch's 316 passed / 1 skipped, and mutation-killed five
 production behaviors to confirm the sprint's own test claims were not
 tautologies. One coverage gap was surfaced as `RECORD`/`testifying`, not a

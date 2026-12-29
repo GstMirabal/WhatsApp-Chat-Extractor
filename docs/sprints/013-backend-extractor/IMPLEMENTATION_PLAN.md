@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 013 — backend-extractor
 
 **Ruta canónica**: `docs/sprints/013-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Rama**: `ai-sprint/013` · **Base**: `main` en `c5ea125`
+**Rama**: `ai-sprint/013` · **Base**: `main` en `847ad87`
 **Estado**: `APPROVED`
 
 ---
@@ -13,10 +13,10 @@ encontró una fuga de privacidad, drift del ledger y fallos que la suite no cubr
 (324 pasan, 1 omitido; `ruff check .` sale con `0`).
 
 1. **Privacidad.** El nombre completo de un contacto está en 4 líneas de 3
-   documentos y en los commits `92c2800` y `4c4f1e4`. El operador puso el
+   documentos y en los commits `241cac3` y `29c391b`. El operador puso el
    repositorio en privado el 2026-12-29 y así seguirá hasta resolver la deuda.
-2. **Drift.** `detect_drift.py` sale con `2`: `fa51c9a`, `bc61109`, `794bffa` y
-   `c5ea125` no figuran en `CHANGELOG.md`.
+2. **Drift.** `detect_drift.py` sale con `2`: `a60e8e9`, `087930d`, `52a8113` y
+   `847ad87` no figuran en `CHANGELOG.md`.
 3. **Cambios sin commit** previos a la sesión: `.agents` (v4.30.0 → v4.46.0),
    `.claude/settings.json` y `.mcp.json`.
 4. **Fiabilidad y deuda.** Doce puntos (F1 a F12), detallados en § Design. El
@@ -27,7 +27,7 @@ encontró una fuga de privacidad, drift del ledger y fallos que la suite no cubr
 Los fallos F1 a F6 se reprodujeron con datos simulados. En F7 se reprodujo el
 código de salida `2` de `consolidate` con dos ficheros del mismo chat.
 
-| Id | Fallo en `c5ea125` | Corrección |
+| Id | Fallo en `847ad87` | Corrección |
 | :--- | :--- | :--- |
 | F1 | `_export_one_ref` captura solo `LookupError` y `RuntimeError`; un error de Playwright en un chat termina `export-all` | Capturar `playwright.sync_api.Error`. Si la lista de chats sigue en la página, registrar `failed` y continuar; si no, relanzar, porque la sesión se perdió |
 | F2 | Tras un corte a mitad de línea, `--resume` escribe sobre la línea rota y `read_journal` lanza `ValueError` | Al abrir para añadir, recortar la última línea si no es un registro válido, y registrar un aviso. Se aplica también al índice de chats |
@@ -72,7 +72,7 @@ reintento rompería `consolidate`.
 | 6 | `.claude/settings.json` | Confirmar el cambio pendiente, tras leer el diff completo | 5 |
 | 7 | `.mcp.json` | Confirmar la retirada de `git-sync-agent` | 5 |
 | 8 | `CHANGELOG.md` | Añadir en `[Unreleased]` una entrada por cada commit del drift, con su SHA | — |
-| 9 | `docs/roadmaps/docs/extractor/002-delivery-program.md` | Añadir el registro reconstruido de `5d55565..c5ea125` | 8 |
+| 9 | `docs/roadmaps/docs/extractor/002-delivery-program.md` | Añadir el registro reconstruido de `eaa8eb2..847ad87` | 8 |
 | 10 | `.gitignore` | Eliminar las líneas 54 y 55, que anulan las excepciones de `wa-export.md` | — |
 | 11 | `requirements-dev.txt` | Crear con las versiones exactas de Playwright, pytest, ruff y sus dependencias | — |
 | 12 | `.github/workflows/ci.yml` | Instalar desde `requirements-dev.txt` en los trabajos `ruff` y `pytest` | 11 |
@@ -151,7 +151,7 @@ invierte en el mismo commit. `test_a_journal_with_two_resume_headers_keeps_the_f
 | `.venv/bin/python -m pytest -q` | 0 fallos |
 | `.venv/bin/ruff check .` | Código `0` |
 | `python3 .agents/scripts/detect_drift.py` | Código `0` |
-| `git grep -nE 'data/[A-Z][a-z]+_[A-Za-z_]+_20[0-9]{6}T'` | Sin resultados; en `c5ea125` devuelve 4 líneas |
+| `git grep -nE 'data/[A-Z][a-z]+_[A-Za-z_]+_20[0-9]{6}T'` | Sin resultados; en `847ad87` devuelve 4 líneas |
 | `git check-ignore --no-index .claude/commands/wa-export.md .cursor/commands/wa-export.md` | Código `1`, sin resultados |
 | `export-all --limit 3`, `--resume` y `consolidate` contra WhatsApp real | Lo ejecuta el operador antes del cierre |
 

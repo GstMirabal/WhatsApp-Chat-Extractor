@@ -12,7 +12,7 @@ the Sprint 008 close. It still declares `| P4 | 008 | GATED | Platform hardening
 — blocked until the repository is public |`, describing Sprint 008 as an
 unstarted, blocked platform sprint.
 
-Sprint 008 is closed, merged (`a2413bb`) and released as `v0.8.0`. What it
+Sprint 008 is closed, merged (`586f776`) and released as `v0.8.0`. What it
 actually delivered — the silent enumeration undercount fixed and measured,
 `ADR-0005`, manifest schema v2, an unknown-row probe, six upstream drafts — is
 absent from the only document that states the program's shape.

@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 004 — backend-extractor (P2 happy path)
 
 **Canonical path**: `docs/sprints/004-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/004` · **Base**: `main` at `b090ed3bbac7851c40b6ff37b0114a20535a5abf` (v0.3.0)
+**Branch**: `ai-sprint/004` · **Base**: `main` at `a62b643f5031c88bbed62933dc270bb9353e4231` (v0.3.0)
 **Status**: `APPROVED` (2026-08-29) → `EXECUTING`
 
 > Español permitido en este documento (`agents.md §1 user_chat`). Todo el resto de
@@ -23,7 +23,7 @@ arbitrario de scrolls no es un entregable parcial, es un entregable inválido.
 
 | Figura | Valor | Reproduce |
 | :--- | :--- | :--- |
-| Base SHA | `b090ed3` | `git rev-parse HEAD` (= `last_close_commit` del ancla) |
+| Base SHA | `a62b643` | `git rev-parse HEAD` (= `last_close_commit` del ancla) |
 | Mensajes P1 | 84 | `python3 -c "import json;print(len(json.load(open('data/<contacto>_20260827T152444Z.json'))['messages']))"` |
 | Código actual | 655 líneas, 5 módulos | `find src -name '*.py' \| xargs wc -l \| tail -1` |
 | Tests actuales | 106 líneas, 2 suites | `wc -l tests/*.py` |

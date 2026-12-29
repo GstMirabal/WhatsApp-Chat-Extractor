@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 010 — corpus-consolidation
 
 **Canonical path**: `docs/sprints/010-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/009` (folded onto the open sprint branch by human decision — see Approval) · **Base**: `main` at `d0cdbb4`
+**Branch**: `ai-sprint/009` (folded onto the open sprint branch by human decision — see Approval) · **Base**: `main` at `323b3ea`
 **Status**: `APPROVED` → `EXECUTING`
 
 > Authored at Phase 1 by `principal_agent`, extracted to this path at Phase 3,

@@ -1,7 +1,7 @@
 # Sprint Log: #013
 
 **Stack / Layer**: `backend` / `extractor`
-**Branch**: `ai-sprint/013` · **Base**: `main` at `c5ea125`
+**Branch**: `ai-sprint/013` · **Base**: `main` at `847ad87`
 **Plan**: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) — `APPROVED` 2026-12-29, attended, chat
 
 ## Session Metadata
@@ -11,7 +11,7 @@
 | Session tool | `claude-code` |
 | Delegation mode | `native`; execution in the main session, gates in subagents |
 | Strategic goal | Close every defect and debt item found by the 2026-12-29 audit |
-| Plan commit | `11cb0b8` |
+| Plan commit | `e85d0b9` |
 
 ## Sprint Progression
 
@@ -28,31 +28,31 @@
 | Gate | Round | Verdict | Class | Severity | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | QA (structural) | 1 | REJECTED | charter | S1 | Q1 (S1): renaming a namesake and resuming lost a conversation with exit `0`. Q2 (S1): namesakes sharing a window were missed. Q3 (S2): a shorter truncated retry replaced a longer export. Q4 (S2): 0 messages with a start marker is still `proven`. Q5 (S2): `login` created `data/` as `0755`. Q6 (S2): an invalid last journal line ending in a newline is not mended. Q7-Q9 (S3): missing manifest traceback, silent incomplete corpus, page HTML in a traceback |
-| QA (structural) | 2 | REJECTED | charter | S1 | Range `0822f82..4507f01`. Q1-Q7 and Q9 fixed as reported, Q8 in part. R1 (S1, `escape`: round 1 only tried a resume after a rename): namesakes that drift apart between passes are taken as renamed, so a resume loses one with exit `0`. R2 (S2): `consolidate` is silent about conversations a crashed run never recorded. R3 (S3): `session.py` still logs Playwright messages. R4 (S3): a shorter `unproven` retry replaces a longer truncated export. R5 (S3): `"counts": null` raises |
-| QA (structural) | 3 | REJECTED | charter | S1 | Range `4507f01..1eff792`. R1-R5 fixed as reported. T1 (S1, `escape`: earlier rounds ran `recover` after a single crash only): `remediation-regression` of `beb2425`; after two crashes, a chat that left the list or was retitled fills the count of one never reached, so `recover` exits `0` and `consolidate` is silent. T2 (S3): `tests/test_namesake_sequences.py` claims more than it checks |
-| QA (structural) | 4 | APPROVED | — | none | Range `1eff792..26a846d`. T1 and T2 fixed: 5,000 independent histories, 0 deviations. Not run here: the graph battery (no local graph; exit `0` on exported copies in rounds 1 and 2, pin unchanged since) and anything against real WhatsApp Web |
-| Tester (functional) | 1 | RECORD | testifying | S3 | Commit `4c3c2f8`: 379 passed, 1 skipped, in normal, reversed and random order; base 324 passed, 1 skipped. T2-1 (accepted in `ADR-0008` D2, but nothing tells the operator): a truncated chat that shrinks keeps the run at `3`. T2-2: `consolidate` does not say that a newer run died without a manifest. T2-3 (also at base): the RUNBOOK omits exits `1` and `2`. T2-4 (also at base): a logout without a Playwright error records every remaining chat as failed instead of ending the run. The tester was denied reading this log, `ADR-0008` and the severity rules, and judged against the plan, the RUNBOOK and the code |
+| QA (structural) | 2 | REJECTED | charter | S1 | Range `f3fc38b..b7bf258`. Q1-Q7 and Q9 fixed as reported, Q8 in part. R1 (S1, `escape`: round 1 only tried a resume after a rename): namesakes that drift apart between passes are taken as renamed, so a resume loses one with exit `0`. R2 (S2): `consolidate` is silent about conversations a crashed run never recorded. R3 (S3): `session.py` still logs Playwright messages. R4 (S3): a shorter `unproven` retry replaces a longer truncated export. R5 (S3): `"counts": null` raises |
+| QA (structural) | 3 | REJECTED | charter | S1 | Range `b7bf258..8a8a6ec`. R1-R5 fixed as reported. T1 (S1, `escape`: earlier rounds ran `recover` after a single crash only): `remediation-regression` of `1a0e212`; after two crashes, a chat that left the list or was retitled fills the count of one never reached, so `recover` exits `0` and `consolidate` is silent. T2 (S3): `tests/test_namesake_sequences.py` claims more than it checks |
+| QA (structural) | 4 | APPROVED | — | none | Range `8a8a6ec..4247ba0`. T1 and T2 fixed: 5,000 independent histories, 0 deviations. Not run here: the graph battery (no local graph; exit `0` on exported copies in rounds 1 and 2, pin unchanged since) and anything against real WhatsApp Web |
+| Tester (functional) | 1 | RECORD | testifying | S3 | Commit `789b5ef`: 379 passed, 1 skipped, in normal, reversed and random order; base 324 passed, 1 skipped. T2-1 (accepted in `ADR-0008` D2, but nothing tells the operator): a truncated chat that shrinks keeps the run at `3`. T2-2: `consolidate` does not say that a newer run died without a manifest. T2-3 (also at base): the RUNBOOK omits exits `1` and `2`. T2-4 (also at base): a logout without a Playwright error records every remaining chat as failed instead of ending the run. The tester was denied reading this log, `ADR-0008` and the severity rules, and judged against the plan, the RUNBOOK and the code |
 
 ### Remediation of round 1
 
 | Finding | Commit | State |
 | :--- | :--- | :--- |
-| Q1 | `b98918b` | fixed |
-| Q2 | `950355d` | fixed |
-| Q3 | `b09f768` | fixed |
-| Q4 | `84082bb` | fixed after the A-1 decision below |
-| Q5 | `1b74ee8` | fixed |
-| Q6 | `ed96af1` | fixed after the A-1 decision below |
-| Q7, Q8 | `aadf4ac` | fixed |
-| Q9 | `597c929` | fixed |
-| R1 | `eb24f1d` | fixed. Convergence rule 3: `tests/test_namesake_sequences.py` checks every sequence of up to three passes; the rule of `6f602d6` failed 968 checks |
-| R2, R5 | `55f72a4` | fixed |
-| R3 | `97ec822` | fixed |
-| R4 | `a110709` | fixed |
-| T1 | `61f71db` | fixed. Convergence rule 3: the sequence test now covers a list that loses or retitles a chat, with and without `--limit` |
-| T2 | `61f71db` | fixed: the docstring states what is left out |
+| Q1 | `809ea41` | fixed |
+| Q2 | `e56eb4f` | fixed |
+| Q3 | `ee14bba` | fixed |
+| Q4 | `f614cdc` | fixed after the A-1 decision below |
+| Q5 | `9fe49f6` | fixed |
+| Q6 | `556de25` | fixed after the A-1 decision below |
+| Q7, Q8 | `4df1651` | fixed |
+| Q9 | `ba0d2b4` | fixed |
+| R1 | `54da11b` | fixed. Convergence rule 3: `tests/test_namesake_sequences.py` checks every sequence of up to three passes; the rule of `9a05aac` failed 968 checks |
+| R2, R5 | `ab66d2f` | fixed |
+| R3 | `9b6c154` | fixed |
+| R4 | `74274f0` | fixed |
+| T1 | `f40f43c` | fixed. Convergence rule 3: the sequence test now covers a list that loses or retitles a chat, with and without `--limit` |
+| T2 | `f40f43c` | fixed: the docstring states what is left out |
 
-**A-1 stop and decision.** Q4 corrects `ff51c81` and Q6 corrects `49456c8`, which
+**A-1 stop and decision.** Q4 corrects `d7a2b7e` and Q6 corrects `ffc04b5`, which
 open the second and third remediation chains. Execution stopped before either was
 patched, both fixes were proposed to the human, and the human approved them in
 chat on 2026-12-29. `check_remediation_chain.py` exits `2` from then on, by design.
@@ -64,7 +64,7 @@ fourth remediation chain.
 **Third decision.** After round 3 the fixes of T1 and T2 were proposed to the
 human, who approved them in chat on 2026-12-29. Before round 4 the remediator ran
 15,000 random histories with crashes, limits, failures, namesakes and list
-changes: no exit `0` hid a conversation. The same histories on `e8b7ff8` (5,000)
+changes: no exit `0` hid a conversation. The same histories on `92806ea` (5,000)
 gave 98 wrong exits.
 
 **Live test deferred.** On 2026-12-29 the human decided in chat not to test
@@ -114,15 +114,15 @@ The criteria of the plan were bullets; the close numbered them because
 
 | Gate | Round | Command | Exit |
 | :--- | :--- | :--- | :--- |
-| QA (structural) | 1 | `check_fix_reproduces.py --range c5ea125..HEAD` | 0 |
-| QA (structural) | 1 | `check_remediation_chain.py --range c5ea125..HEAD` | 2 |
+| QA (structural) | 1 | `check_fix_reproduces.py --range 847ad87..HEAD` | 0 |
+| QA (structural) | 1 | `check_remediation_chain.py --range 847ad87..HEAD` | 2 |
 | QA (structural) | 1 | `quality_audit.py src` | 0 |
 | QA (structural) | 1 | `quality_audit.py scripts` | 0 |
-| QA (structural) | 2 | `check_fix_reproduces.py --range c5ea125..HEAD` | 0 |
-| QA (structural) | 2 | `check_remediation_chain.py --range c5ea125..HEAD` | 2 |
+| QA (structural) | 2 | `check_fix_reproduces.py --range 847ad87..HEAD` | 0 |
+| QA (structural) | 2 | `check_remediation_chain.py --range 847ad87..HEAD` | 2 |
 | QA (structural) | 2 | `quality_audit.py src` | 0 |
 | QA (structural) | 2 | `quality_audit.py scripts` | 0 |
-| QA (structural) | 3 | `check_fix_reproduces.py --range e8b7ff8..HEAD` | 0 |
-| QA (structural) | 3 | `check_remediation_chain.py --range c5ea125..HEAD` | 2 |
+| QA (structural) | 3 | `check_fix_reproduces.py --range 92806ea..HEAD` | 0 |
+| QA (structural) | 3 | `check_remediation_chain.py --range 847ad87..HEAD` | 2 |
 | QA (structural) | 3 | `quality_audit.py src` | 0 |
 | QA (structural) | 3 | `quality_audit.py scripts` | 0 |

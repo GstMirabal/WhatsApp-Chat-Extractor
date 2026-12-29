@@ -12,49 +12,49 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ### Changed
 
-- `fa51c9a`: refresh the bridge locks to the `v0.11.0` tip (reconciled in `#013`).
-- `bc61109`: bump `actions/setup-python` from 5 to 7 (reconciled in `#013`).
-- `794bffa`: bump `actions/checkout` from 4 to 7 (reconciled in `#013`).
-- `c5ea125`: record the public-repository actions as applied in
+- `a60e8e9`: refresh the bridge locks to the `v0.11.0` tip (reconciled in `#013`).
+- `087930d`: bump `actions/setup-python` from 5 to 7 (reconciled in `#013`).
+- `52a8113`: bump `actions/checkout` from 4 to 7 (reconciled in `#013`).
+- `847ad87`: record the public-repository actions as applied in
   `docs/PLATFORM_HARDENING.md` (reconciled in `#013`).
 - `consolidate` reads the files one run manifest names instead of every file
-  (`d5469fc`). **Behaviour change** (`ADR-0008`).
+  (`a85d553`). **Behaviour change** (`ADR-0008`).
 - `export-all` exits `3` when a conversation is truncated, and `--resume`
-  retries it (`67909ea`). **Behaviour change** (`ADR-0008`).
+  retries it (`6f74585`). **Behaviour change** (`ADR-0008`).
 - Dependencies pinned in `requirements-dev.txt` and used by CI: Playwright
-  1.66.1, pytest 9.2.0, ruff 0.17.8 (`100c09e`, `4d4a7bf`).
-- `.agents` pinned to v4.46.0 with its settings (`6596088`, `96cb64c`,
-  `c43f682`); two `.gitignore` lines that hid new host commands removed (`b485d45`).
+  1.66.1, pytest 9.2.0, ruff 0.17.8 (`7a49da0`, `f412e6b`).
+- `.agents` pinned to v4.46.0 with its settings (`6596088`, `d7fc1f5`,
+  `a06ae85`); two `.gitignore` lines that hid new host commands removed (`ecced68`).
 
 ### Fixed
 
-- A browser error on one conversation no longer ends the whole run (`2a9b2f0`).
-- A journal cut mid-line can be resumed and read back (`49456c8`, `ed96af1`).
+- A browser error on one conversation no longer ends the whole run (`88423e6`).
+- A journal cut mid-line can be resumed and read back (`ffc04b5`, `556de25`).
 - A harvest that reads no message is `truncated`, not `unproven` or `proven`
-  (`ff51c81`, `84082bb`).
-- A resumed run is judged by its latest enumeration (`beb2425`).
-- `--resume` with `--limit` no longer marks an exported chat as skipped (`fdfd3db`).
-- Group members' messages are no longer attributed to the operator (`eaee800`).
-- Conversations sharing a title are reported (`485929d`, `950355d`), and both are
+  (`d7a2b7e`, `f614cdc`).
+- A resumed run is judged by its latest enumeration (`1a0e212`).
+- `--resume` with `--limit` no longer marks an exported chat as skipped (`8597704`).
+- Group members' messages are no longer attributed to the operator (`cac0de5`).
+- Conversations sharing a title are reported (`01d0932`, `e56eb4f`), and both are
   exported once one is renamed and the run resumed with the new `--renamed`
-  option (`b98918b`, `eb24f1d`).
-- A retry never replaces an export that holds more messages (`b09f768`, `a110709`).
+  option (`809ea41`, `54da11b`).
+- A retry never replaces an export that holds more messages (`ee14bba`, `74274f0`).
 - `consolidate` refuses a missing manifest without a traceback and warns when the
-  run was incomplete (`aadf4ac`, `55f72a4`).
+  run was incomplete (`4df1651`, `ab66d2f`).
 - `recover` names the conversations a run never reached, and no longer exits `0`
-  when the outcome of a chat that left the list hides one (`61f71db`).
-- A conversation that moved in the list is looked for at its head (`ac9ff17`).
+  when the outcome of a chat that left the list hides one (`f40f43c`).
+- A conversation that moved in the list is looked for at its head (`c4ad3c2`).
 
 ### Security
 
-- A contact's full name removed from three sprint documents (`402416e`,
-  `c32bdfa`, `cc1b0f6`). It is still in the git history: see
-  `docs/PLATFORM_HARDENING.md`.
+- A contact's full name removed from three sprint documents (`a7ed7f8`,
+  `0fee938`, `6885e92`). It was then removed from the git
+  history: see `docs/PLATFORM_HARDENING.md`.
 - New files under `data/` are readable only by their owner, and exports are
-  renamed into place so a crash leaves no partial file (`731c9e0`). `login` creates `data/`
-  and the browser profile owner-only too (`1b74ee8`).
-- A lost browser is reported without the page content Playwright quotes (`597c929`,
-  `97ec822`).
+  renamed into place so a crash leaves no partial file (`1a47963`). `login` creates `data/`
+  and the browser profile owner-only too (`9fe49f6`).
+- A lost browser is reported without the page content Playwright quotes (`ba0d2b4`,
+  `9b6c154`).
 
 ## [0.11.0] - 2026-09-16
 
@@ -393,7 +393,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [0.5.0] - 2026-08-30
 
-> The first three `Added` entries and the last two `Changed` entries were reconstructed on 2026-08-30 by `/agents:reconcile` from the commit range `ac806f5..c090646` and its diffs, after `detect_drift.py` returned verdict `U`. No product code changed in that range; it was documentation and planning only. Everything else is Sprint 005 execution.
+> The first three `Added` entries and the last two `Changed` entries were reconstructed on 2026-08-30 by `/agents:reconcile` from the commit range `1ae8ba5..c090646` and its diffs, after `detect_drift.py` returned verdict `U`. No product code changed in that range; it was documentation and planning only. Everything else is Sprint 005 execution.
 
 ### Added
 - `docs/decisions/ADR-0003-media-placeholders-in-export.md` — media messages become placeholder records carrying a `kind` instead of being skipped. Supersedes the *Coverage* row of ADR-0001 §2. No media byte is stored. #005

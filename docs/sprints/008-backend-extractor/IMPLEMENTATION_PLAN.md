@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 008 — backend-extractor
 
 **Canonical path**: `docs/sprints/008-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/008` · **Base**: `main` at `ac6ddd9`
+**Branch**: `ai-sprint/008` · **Base**: `main` at `3a1d144`
 **Status**: ~~`DRAFT`~~ → **`APPROVED`** → `EXECUTING` → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -16,7 +16,7 @@
 
 ## Context
 
-El Sprint 007 cerró y se desplegó (`v0.7.0`, tag en `ac6ddd9`, PR #8 fusionado).
+El Sprint 007 cerró y se desplegó (`v0.7.0`, tag en `3a1d144`, PR #8 fusionado).
 `export-all` recorre las 910 conversaciones de la cuenta y escribe un manifiesto
 de corrida. Lo que dejó abierto no son mejoras: son **tres defectos medidos y un
 fallo de proceso**, todos registrados en `docs/active_state.json` después de que
@@ -163,9 +163,9 @@ this heading.
   resultado) o `profile` (el perfil del agente no emite hallazgos). Registrar la
   postura resultante para la Fase 7 de este sprint.
 - **A2** — Corregir `current_sprint.phase`, que aún dice `Branch pushed, NOT
-  merged` cuando PR #8 se fusionó en `57a76b3` y se selló en `ac6ddd9`.
+  merged` cuando PR #8 se fusionó en `95fee20` y se selló en `3a1d144`.
 - **A3** — Corregir la cabecera: líneas 2-4 y 9 declaran `v0.6.0` publicado y el
-  Sprint 007 «in flight» sobre `c3e827a`.
+  Sprint 007 «in flight» sobre `ef05ae6`.
 
 ### Bloque B — D1: subconteo de enumeración (el núcleo del sprint)
 

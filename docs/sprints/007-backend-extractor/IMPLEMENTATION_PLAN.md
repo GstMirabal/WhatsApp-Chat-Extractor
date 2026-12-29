@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 007 — P3b «All chats» + ADR-0004
 
 **Canonical path**: `docs/sprints/007-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/007` · **Base**: `main` at `c3e827a` (v0.6.0)
+**Branch**: `ai-sprint/007` · **Base**: `main` at `ef05ae6` (v0.6.0)
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Autorizado en Fase 1 (Planning) por `principal_agent`, extraído a esta ruta en

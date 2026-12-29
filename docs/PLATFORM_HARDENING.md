@@ -1,11 +1,12 @@
 # Platform Hardening — pending controls
 
-> **Current state (2026-12-29, Sprint 013): the repository is private again.**
-> The operator set it to private after an audit found a contact's full name in
-> three sprint documents and in commits `92c2800` and `4c4f1e4`. The documents
-> are fixed; the commits and the tags since `v0.3.0` still hold the name. On the
-> free plan a private repository has no branch protection, so the controls
-> listed below as active must be re-checked after any visibility change.
+> **Current state (2026-12-29): this repository starts from a rewritten history.**
+> An audit found a contact's full name in three sprint documents and in the
+> history. The documents were fixed in Sprint 013 and the name was then removed
+> from every commit and tag, which changed the commit ids; the ids cited in the
+> documents were updated to match. Pull request, issue and Actions run numbers
+> cited before this point belong to the earlier repository. The controls listed
+> below as active were set there and must be applied again here.
 
 **Status**: CI landed 2026-08-30 (Sprint 004) and **executes since 2026-09-01**
 (Sprint 008 — evidence below). Branch protection still **blocked**.
@@ -216,7 +217,7 @@ written to that standard already.
 
 | Gap | Owner |
 | :--- | :--- |
-| **Blocks publishing.** Remove the contact's name from the git history and tags: rewrite in a scratch clone, verify, then the operator pushes. Pull request refs on GitHub keep the old commits, so a new repository or a GitHub purge is also needed | Operator, after the Sprint 013 merge |
+| Apply the platform controls again: branch protection, secret scanning, Dependabot and private vulnerability reporting | Operator, once this repository is public |
 | `test_strength_gaps` F-6 (enumeration is an unvalidated `str`) | Future sprint, carried since Sprint 010 |
 
 ## Deployment attempt — Sprint 008, PR #9 (2026-09-02)
@@ -250,7 +251,7 @@ different decision from the previous four, and still the repository owner's.
 
 ## Deviation on record — v0.8.0 merged without a readable gate (fifth occurrence)
 
-Sprint 008, PR `#9`, squash-merged `a2413bb` on 2026-09-02 under explicit
+Sprint 008, PR `#9`, squash-merged `586f776` on 2026-09-02 under explicit
 authorization from the repository owner, after `ci_gate.py 9` exited `2` for the
 fifth consecutive release.
 
@@ -273,7 +274,7 @@ design, because an unprotected repository is not a verified one. That judgement
 is correct and is not being argued with: what was merged is a tip whose four
 checks genuinely passed, on a base branch that cannot express a requirement.
 
-Post-merge verification on the integrated `main` tip `a2413bb`: `ruff check .`
+Post-merge verification on the integrated `main` tip `586f776`: `ruff check .`
 exit `0`, **225 passed**.
 
 The exception is removed, not repeated, by making the repository public or

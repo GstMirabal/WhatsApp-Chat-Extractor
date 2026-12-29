@@ -12,7 +12,7 @@ died holding the host lock; PID `12060` confirmed absent before takeover)
 | **Strategic Goal** | P3a completeness criterion: establish whether `complete: true` is reachable, and decide by ADR what the export reports when the chat-start marker is absent |
 | **Intelligence State** | No knowledge graph. `graphify` cannot start in this host (`.agents/venv_skillopt` absent) — carried since #004 |
 | **Start Time** | 2026-08-30T16:45:25Z |
-| **Base** | `main` at `a654e47` (v0.5.1) |
+| **Base** | `main` at `c46b419` (v0.5.1) |
 | **Branch** | `ai-sprint/006` |
 
 ---
@@ -21,7 +21,7 @@ died holding the host lock; PID `12060` confirmed absent before takeover)
 
 - [x] **Objective 0 — Open the sprint**
     - `[x]` Session claimed from the host root (`session_start.py --boot` cannot claim a host anchor — `UPSTREAM_FINDING_008`)
-    - `[x]` Base sealed at `a654e47`: hotfix H-001 integrated, so this sprint branches with the wrong-chat defect already fixed
+    - `[x]` Base sealed at `c46b419`: hotfix H-001 integrated, so this sprint branches with the wrong-chat defect already fixed
     - `[x]` `IMPLEMENTATION_PLAN.md` written at the canonical path
     - `[!]` The `audit_plan.py` exit `0` claimed on the line above **could not be
       reproduced**: no such script exists at `.agents/scripts/` in `v4.23.0`. The

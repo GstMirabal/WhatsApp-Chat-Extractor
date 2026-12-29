@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 009 — Que la primera corrida completa resiliente no haya que repetirla
 
 **Canonical path**: `docs/sprints/009-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/009` · **Base**: `main` at `d0cdbb4`
+**Branch**: `ai-sprint/009` · **Base**: `main` at `323b3ea`
 **Status**: `DRAFT` → `APPROVED` → **`EXECUTING`** → `CLOSED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at

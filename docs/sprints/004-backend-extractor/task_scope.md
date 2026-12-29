@@ -1,6 +1,6 @@
 # Task Scope — Sprint 004 (`backend-extractor` / P2)
 
-**Branch**: `ai-sprint/004` · **Base**: `main` at `b090ed3`
+**Branch**: `ai-sprint/004` · **Base**: `main` at `a62b643`
 **Plan**: `docs/sprints/004-backend-extractor/IMPLEMENTATION_PLAN.md`
 **Phase**: 5 sealed (approved 2026-08-29) → Phase 6 Execution
 

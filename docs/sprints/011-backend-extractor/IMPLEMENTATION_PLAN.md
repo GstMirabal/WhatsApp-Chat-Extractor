@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 011 — backend-extractor
 
 **Canonical path**: `docs/sprints/011-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/011` · **Base**: `main` at `136c1e1c5240e9876041eb48ea3334b48df54f2c`
+**Branch**: `ai-sprint/011` · **Base**: `main` at `92c4614eec6fd6cca8cb79abac8a1b67a4cd14b0`
 **Status**: `APPROVED`
 
 > Authored at Phase 1 (Planning) by `principal_agent`, extracted to this path at
@@ -18,7 +18,7 @@
 
 Sprint 010 closed successfully and is already merged and sealed as `v0.9.0` on
 `main` (`last_close_commit` in `docs/active_state.json` matches `HEAD` exactly —
-`git log 136c1e1..HEAD` is empty, verified 2026-09-15). The product scope
+`git log 92c4614..HEAD` is empty, verified 2026-09-15). The product scope
 (`ADR-0001`) is complete: `wa-extract export-all` exports every conversation and
 `wa-extract consolidate` already joins every `data/chat_*.json` into one
 `data/corpus_<run_id>.ndjson` (the user's initial ask this session — confirmed

@@ -58,7 +58,7 @@ result on every one:
 
 | Step (from host root) | Result |
 | :--- | :--- |
-| `python3 .agents/scripts/detect_drift.py` | `0` — HEAD matches sealed close `b090ed3` |
+| `python3 .agents/scripts/detect_drift.py` | `0` — HEAD matches sealed close `a62b643` |
 | `python3 .agents/scripts/sync_agents_pin.py` | `0` — pin current (v4.23.0) |
 | `python3 .agents/scripts/session_probe.py` | advisory findings only |
 

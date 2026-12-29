@@ -14,7 +14,7 @@
 | **Strategic Goal** | P3b «All chats»: enumerate every conversation, export each, and state each outcome in a run manifest — carrying `ADR-0004`, the completeness contract Sprint 006's Approval Gate withheld |
 | **Intelligence State** | No knowledge graph. `graphify` cannot start in this host (`.agents/venv_skillopt` absent) — carried since #004 |
 | **Start Time** | 2026-08-31T05:35:06Z |
-| **Base** | `main` at `c3e827a` (v0.6.0) |
+| **Base** | `main` at `ef05ae6` (v0.6.0) |
 | **Branch** | `ai-sprint/007` |
 | **Framework pin** | `.agents` v4.23.0 → **v4.24.0**, committed as `5f9ac3e` |
 | **Suite** | 116 passed / 1 skipped at open → **191 passed / 1 skipped** at Phase 7 |
@@ -28,7 +28,7 @@
       could not claim a host anchor (`UPSTREAM_FINDING_008`, re-verified unfixed
       at pin `v4.24.0`: `session_start.py:46` still resolves the root as the
       parent of `scripts/` and every subprocess still runs with `cwd=root`)
-    - `[x]` Drift check exit `0` — `main` matches the sealed close `c3e827a`
+    - `[x]` Drift check exit `0` — `main` matches the sealed close `ef05ae6`
     - `[x]` Bridge locks refreshed for both targets. `install.sh` deliberately
       **not** run: `UPSTREAM_FINDING_012` is unfixed at `v4.24.0` and re-running
       it deletes the tracked host command `.cursor/commands/wa-export.md`
@@ -108,7 +108,7 @@ Both gates ran in **fresh context as dispatched subagents** at the gate tier
 | Gate | Round | Verdict | Class | Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | QA Agent | 1 | `RECORD` | `testifying` | Verdict emitted consistently across three invocations; **the gate's own evidence never reached the orchestrator** (see below). Structural facts in this row are the orchestrator's re-verification, not the gate's: `ruff check .` → `All checks passed!`; 0 `TODO`/`FIXME`; 0 files tracked under `data/`; `git -C .agents status --porcelain` empty; no function in `src/` or `scripts/` over 50 lines except two pre-existing in `export_one.py` (52, 51) untouched this sprint |
-| Tester Agent | 1 | `RECORD` | `testifying` | 48 tool calls over 12.6 min; **its findings likewise did not reach the orchestrator**. Re-verified independently: `pytest tests/ -q` → **191 passed, 1 skipped**; baseline at `c3e827a` measured in a scratch worktree → **116 passed, 1 skipped** |
+| Tester Agent | 1 | `RECORD` | `testifying` | 48 tool calls over 12.6 min; **its findings likewise did not reach the orchestrator**. Re-verified independently: `pytest tests/ -q` → **191 passed, 1 skipped**; baseline at `ef05ae6` measured in a scratch worktree → **116 passed, 1 skipped** |
 
 ### Why both verdicts are `RECORD` and not `APPROVED`
 
@@ -129,7 +129,7 @@ kept finding.
 
 **F2 — "The new tests fail against the current tree" is true in letter and weak
 in substance for four of five new test files.** The claim appears in
-`IMPLEMENTATION_PLAN.md` §Tests. Measured against `c3e827a` in a scratch
+`IMPLEMENTATION_PLAN.md` §Tests. Measured against `ef05ae6` in a scratch
 worktree:
 
 | Test file | Fails against pre-sprint source | How |

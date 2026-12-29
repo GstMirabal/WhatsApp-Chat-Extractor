@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 005 — backend-extractor (P2.5 corpus fidelity)
 
 **Canonical path**: `docs/sprints/005-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/005` · **Base**: `main` at `ac806f562853819e071b151a5b14343470d11ae2` (v0.4.0)
+**Branch**: `ai-sprint/005` · **Base**: `main` at `1ae8ba5b72b485d1f64561ed1e632d9decb73ca7` (v0.4.0)
 **Status**: `APPROVED` (Fase 5, 2026-08-30)
 
 > Español permitido en este documento (`agents.md §1 user_chat`). Fase del
@@ -17,7 +17,7 @@ DOM en vivo forzó una decisión de producto que el humano tomó el 2026-08-30.
 
 | Figura | Valor | Reproduce |
 | :--- | :--- | :--- |
-| Base SHA | `ac806f5` | `git rev-parse main` |
+| Base SHA | `1ae8ba5` | `git rev-parse main` |
 | Mensajes de media descartados | 3 de las 12 primeras filas sondeadas | `docs/sprints/004-backend-extractor/PHASE_REGISTER.md` |
 | `README.md` declarado | `pyproject.toml:9` | `grep -n readme pyproject.toml` |
 | `LICENSE` declarado | `pyproject.toml:11` | `grep -n license pyproject.toml` |

@@ -7,13 +7,13 @@ left no artifact did not run (`close_workflow.md` Phase 2.6).
 | :--- | :--- | :--- | :--- |
 | 0. Session start | Partly | none (precondition) | `session_start.py --boot` **refused**, exit `2`, on the stale nucleus lock `20260827T154222Z-45916` (`UPSTREAM_FINDING_004`, fifth instance). Binding steps run individually from the host root: drift `2` (a false positive — 19 commits, all `#009`, all recorded; `KI-009-E`), claim `0` (resumed, sessions #15 and #16), probe advisory, sync `0` (pin v4.24.0), bridge fresh both targets |
 | 1. Planning | Yes | `IMPLEMENTATION_PLAN.md` | Committed `a4a22df` **before** Phase 5. `audit_plan.py` → `[OK]`, exit `0`. Scope renegotiated once between Phase 1 and Phase 3 (resume-only → resume + corpus v6), deliberately and recorded |
-| 2. Environment | Yes | none (precondition) | `ruff` clean and **224 passed / 1 skipped** at the branch point `d0cdbb4`. No `.env` read (`RA-09`) |
-| 3. Roadmap | Yes | `SPRINT_LOG.md` | Branch `ai-sprint/009` from `main` at `d0cdbb4` (`v0.8.1`) before the first commit (`RA-12`) |
+| 2. Environment | Yes | none (precondition) | `ruff` clean and **224 passed / 1 skipped** at the branch point `323b3ea`. No `.env` read (`RA-09`) |
+| 3. Roadmap | Yes | `SPRINT_LOG.md` | Branch `ai-sprint/009` from `main` at `323b3ea` (`v0.8.1`) before the first commit (`RA-12`) |
 | 4.1 Agent assignment | Yes | `agent_assignment.md` | Every unit assigned. `implementer_agent` for code and tests, `doc_orchestrator` for the four documents |
 | 4.2 Skill assignment | Yes | `skill_assignment.md` | Tools resolved per unit; no skill forged, ladder terminated and said so |
 | 4.3 Rule audit | Yes | `task_scope.md` | `check_task_scope.py` exit `0`. Model/Effort from `config/model_tiers.json` `claude_code`; two escalations (`C1`, `E5` → `opus`/`high`), each with its reason. One unit (`E8`) added during Phase 6 and recorded rather than absorbed |
 | 5. Approval Gate | Yes | none (human) | **Full approval, human, attended**, recorded at commit `2191122`, against the plan committed at `a4a22df`. Not wrapped in any `/loop` |
-| 6. Execution | Yes | 40 commits on `ai-sprint/009` (`d0cdbb4..HEAD`) | 37 carry `#009`, 3 carry `#H003` (the hotfix, merged back at `d157676`). 19 of 19 planned units landed |
+| 6. Execution | Yes | 40 commits on `ai-sprint/009` (`323b3ea..HEAD`) | 37 carry `#009`, 3 carry `#H003` (the hotfix, merged back at `d157676`). 19 of 19 planned units landed |
 | 7. Quality Gate | Yes | two rows in `SPRINT_LOG.md` | QA `APPROVED` / `charter` (round 3, after two `REJECTED` / `charter`); Tester `RECORD` / `testifying`. `RECORD` does not count toward escalation (`RA-17`). Gate ran on `sonnet` after an `opus` attempt was killed by an API session limit — recorded in the log |
 | 8. Closeout | Yes | this file | Blueprint, Walkthrough, Global Roadmap, Master Ledger and the state anchor updated; graph rebuilt |
 

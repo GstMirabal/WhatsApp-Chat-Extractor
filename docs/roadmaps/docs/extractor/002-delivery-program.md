@@ -2,7 +2,7 @@
 
 **Last Audit Sprint**: #013
 **Last Audit Date**: 2026-12-29
-**Last Audit Commit SHA**: `0a196e9` (`ai-sprint/013`, before the closeout commits)
+**Last Audit Commit SHA**: `86955e1` (`ai-sprint/013`, before the closeout commits)
 
 Program authority: [ADR-0001](../../decisions/ADR-0001-product-scope-whatsapp-web.md),
 [ADR-0002](../../decisions/ADR-0002-delivery-program-and-layout.md),
@@ -275,8 +275,8 @@ they change the repository's public posture, not its delivery phases.
 ### Post-seal commits (reconstructed)
 
 Reconstructed 2026-12-29 by the reconciliation protocol, from the commit bodies
-and diffs of `5d55565..c5ea125`: `fa51c9a` (bridge locks), `bc61109` and
-`794bffa` (CI action versions), `c5ea125` (public-repository actions recorded).
+and diffs of `eaa8eb2..847ad87`: `a60e8e9` (bridge locks), `087930d` and
+`52a8113` (CI action versions), `847ad87` (public-repository actions recorded).
 None changes the package under `src/`.
 
 ## Sprint 013 — P8 Debt closure
@@ -293,7 +293,7 @@ status: `docs/sprints/013-backend-extractor/IMPLEMENTATION_PLAN.md`.
 | T2-2 | `consolidate` does not say that a newer run died without a manifest |
 | T2-3 | The RUNBOOK exit table omits `1` and `2` |
 | T2-4 | A logout that raises no Playwright error records every remaining chat as failed instead of ending the run |
-| History cleanup | Remove a contact name from the git history after the merge. The repository stays private until then |
+| History cleanup | Done on 2026-12-29: see `docs/PLATFORM_HARDENING.md` |
 
 ---
 

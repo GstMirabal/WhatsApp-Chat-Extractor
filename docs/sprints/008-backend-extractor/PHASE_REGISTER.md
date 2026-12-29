@@ -8,7 +8,7 @@ left no artifact did not run (`close_workflow.md` Phase 2.6).
 | 0. Session start | Partly | none (precondition) | `session_start.py --boot` **refused**, exit `2`, on the stale nucleus lock `20260827T154222Z-45916` (`UPSTREAM_FINDING_004`/`_008`). The five binding steps were run individually from the host root: drift `0`, claim `0` (resumed, session #14), probe advisory, sync `0` (pin v4.24.0), bridge fresh |
 | 1. Planning | Yes | `IMPLEMENTATION_PLAN.md` | Committed `50b8f83` **before** Phase 5. `audit_plan.py` → `[OK]`, exit `0` |
 | 2. Environment | Yes | none (precondition) | `ruff` clean and **194 passed / 1 skipped** at sprint open. No `.env` read (`RA-09`) |
-| 3. Roadmap | Yes | `SPRINT_LOG.md` | Branch `ai-sprint/008` created from `main` at `ac6ddd9` before the first commit (`RA-12`) |
+| 3. Roadmap | Yes | `SPRINT_LOG.md` | Branch `ai-sprint/008` created from `main` at `3a1d144` before the first commit (`RA-12`) |
 | 4.1 Agent assignment | Yes | `agent_assignment.md` | `check_forge_ladder.py` exit `0`. One Phase-1 proposal overwritten: D1 moved off `devops_agent`, which holds no `Write`/`Edit` — `check_task_scope.py` rejected the proposal with exit `2` on that capability test |
 | 4.2 Skill assignment | Yes | `skill_assignment.md` | `check_forge_ladder.py` exit `0`. No skill forged; ladder terminated at P1 and said so |
 | 4.3 Rule audit | Yes | `task_scope.md` | `check_task_scope.py` exit `0`. Model/Effort from `config/model_tiers.json` `claude_code`; one escalation (B2 → `opus`/`high`) with its reason recorded |
@@ -68,7 +68,7 @@ sprint's own work and were closed in `343ab84`.
 | Item | Why not here |
 | :--- | :--- |
 | Live probe run and the `sender`/`kind` classification | Operator-gated; `KI-004-A` forbids classifying without the data |
-| `F-4` — `cmd_export_all` exit condition untested | Needs a Playwright harness that does not exist; untested at `ac6ddd9` too |
+| `F-4` — `cmd_export_all` exit condition untested | Needs a Playwright harness that does not exist; untested at `3a1d144` too |
 | `F-6` — `enumeration` is an unvalidated `str` | The classifier is its only producer; a validator is a design choice, not a fix |
 | Five pre-existing complexity violations | Outside the approved scope, in files this sprint does not own |
 | Nucleus PR for eleven upstream drafts | `§3 jurisdiction`: a separate act in a separate clone |

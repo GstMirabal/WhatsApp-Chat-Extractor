@@ -2,12 +2,12 @@
 
 | Phase | Ran | Artifact | Evidence |
 | :--- | :--- | :--- | :--- |
-| 1. Planning | Yes | `IMPLEMENTATION_PLAN.md` | Committed at `11cb0b8` |
-| 2. Environment | Yes | none (precondition) | Branch `ai-sprint/013` from `c5ea125` |
+| 1. Planning | Yes | `IMPLEMENTATION_PLAN.md` | Committed at `e85d0b9` |
+| 2. Environment | Yes | none (precondition) | Branch `ai-sprint/013` from `847ad87` |
 | 3. Roadmap | Yes | `SPRINT_LOG.md` | Present in the sprint directory |
-| 4.1-4.3 | Yes | `agent_assignment.md`, `skill_assignment.md`, `task_scope.md` | `e2e2101`, `485abf7`; `check_task_scope.py` exit `0` |
+| 4.1-4.3 | Yes | `agent_assignment.md`, `skill_assignment.md`, `task_scope.md` | `423587a`, `6675c0b`; `check_task_scope.py` exit `0` |
 | 5. Approval Gate | Yes | none (human) | Attended, in chat, 2026-12-29 |
-| 6. Execution | Yes | 28 rows of `task_scope.md` | All done; marked at `0822f82`, gate fixes after it |
+| 6. Execution | Yes | 28 rows of `task_scope.md` | All done; marked at `f3fc38b`, gate fixes after it |
 | 7. Quality Gate | Yes | five rows in `SPRINT_LOG.md` | QA `REJECTED` three times, then `APPROVED`; Tester `RECORD`, S3 |
 | 8. Closeout | Yes | this file | `KI-013-A` indexed; `memory/telemetry/raw_errors.json` deleted. Both confirmed by the human in chat, 2026-12-29 |
 

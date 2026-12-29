@@ -1,4 +1,4 @@
-# Reconciliation Record — commit range `ac806f5..c090646`
+# Reconciliation Record — commit range `1ae8ba5..c090646`
 
 Produced by `/agents:reconcile` (`.agents/workflows/reconciliation_workflow.md`
 v1.0.0) on 2026-08-30, triggered by `detect_drift.py` exiting `2` during
@@ -7,7 +7,7 @@ was missing.
 
 ## Phase 1 — Delimit
 
-Baseline is `last_close_commit` = `ac806f5` (`chore(release): seal Master Ledger
+Baseline is `last_close_commit` = `1ae8ba5` (`chore(release): seal Master Ledger
 as v0.4.0 #004`). The range is closed and enumerated:
 
 | Commit | Subject |
@@ -56,7 +56,7 @@ recovered one.
 | `session_state.py claim --tool cursor` | Session `20260830T082619Z-12789`, `IN_PROGRESS`, session #7, resuming `ai-sprint/005` at `c090646` |
 | `hooks/state_mirror.py` | `.agent_state/mirror.json` refreshed, exit `0` |
 
-`last_close_commit` is unchanged and stays at `ac806f5`; the next close writes
+`last_close_commit` is unchanged and stays at `1ae8ba5`; the next close writes
 it, which is what restores the baseline drift detection needs.
 
 ## Phase 6 — Rebuild graph

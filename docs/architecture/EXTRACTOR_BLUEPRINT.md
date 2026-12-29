@@ -4,7 +4,7 @@
 **Sprint of origin**: #003
 **Last Audit Sprint**: #013
 **Last Audit Date**: 2026-12-29
-**Last Audit Commit SHA**: `006e4da`
+**Last Audit Commit SHA**: `89a0bfd`
 
 > **Stamp correction (Sprint 012):** this header still read `#008` /
 > `d30a1b5` while the body below already documented Sprint 011 content in

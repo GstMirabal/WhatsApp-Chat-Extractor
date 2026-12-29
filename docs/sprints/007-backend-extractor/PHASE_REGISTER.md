@@ -7,7 +7,7 @@ left no artifact did not run (`close_workflow.md` Phase 2.6).
 | :--- | :--- | :--- | :--- |
 | 1. Planning | Yes | `IMPLEMENTATION_PLAN.md` | Committed `dd815a6` **before** Phase 5. `audit_plan.py` → `[OK]`, exit `0` — the first time this host reproduced that gate; Sprint 006 could not and said so |
 | 2. Environment | Yes | none (precondition) | `.venv` Python 3.13.13; `ruff` clean and **116 passed / 1 skipped** at sprint open. No `.env` read (`RA-09`) |
-| 3. Roadmap | Yes | `SPRINT_LOG.md` | Branch `ai-sprint/007` created from `main` at `c3e827a` before the first commit (`RA-12`) |
+| 3. Roadmap | Yes | `SPRINT_LOG.md` | Branch `ai-sprint/007` created from `main` at `ef05ae6` before the first commit (`RA-12`) |
 | 4.1 Agent assignment | Yes | `agent_assignment.md` | `check_forge_ladder.py` exit `0`. Two Phase-1 proposals overwritten (`principal_agent` holds no `Write`) |
 | 4.2 Skill assignment | Yes | `skill_assignment.md` | `check_forge_ladder.py` exit `0`. No skill forged; P1→P3 ladder walked and recorded |
 | 4.3 Rule audit | Yes | `task_scope.md` | `check_task_scope.py` exit `0`. Model/Effort from `config/model_tiers.json` `claude_code` |

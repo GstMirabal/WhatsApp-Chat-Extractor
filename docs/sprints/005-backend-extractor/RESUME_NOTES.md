@@ -8,7 +8,7 @@ reading the code.
 
 | Item | State |
 | :--- | :--- |
-| Branch | `ai-sprint/005`, created off `main` at `ac806f5` (v0.4.0) |
+| Branch | `ai-sprint/005`, created off `main` at `1ae8ba5` (v0.4.0) |
 | Plan | `IMPLEMENTATION_PLAN.md` in this directory, **`DRAFT`** — never approved |
 | Done | W0 (ADR-0003), W1 (roadmap restructure) |
 | Not started | W2–W12 |

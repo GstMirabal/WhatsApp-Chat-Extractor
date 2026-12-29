@@ -145,6 +145,6 @@ Expected: `19 rows; 19 distinct paths`.
 | `path_type` — relative only | A1, B1, E1 | ⚠️ `journal.py` and `session.py` both build paths under `data/`. `DEFAULT_DATA_DIR = Path("data")` is already relative; no absolute path may be introduced |
 | `secret_sovereignty` / `RA-09` | All 19 | ✅ No unit reads `.env`. The sprint touches no credential |
 | `RA-08` — atomic commits, squash at close | All 19 | ✅ One commit per unit on `ai-sprint/009` |
-| `RA-12` — branch discipline | All 19 | ✅ Branch created at `d0cdbb4` before the first commit; no push to `main` during Execution |
+| `RA-12` — branch discipline | All 19 | ✅ Branch created at `323b3ea` before the first commit; no push to `main` during Execution |
 | `historical_log` — `#009` suffix | All 19 | ✅ Enforced by `hooks/on_commit.py`, which requires `#\w+` |
 | `ADR-0001` — no real names in `data/` | E5, and C1 via `--write-index` | ⚠️ **The one privacy-bearing constraint.** `§D5` keeps titles out of the run journal entirely; the title index stays a separate file behind `--write-index`. A v6 field carrying a title would breach this |

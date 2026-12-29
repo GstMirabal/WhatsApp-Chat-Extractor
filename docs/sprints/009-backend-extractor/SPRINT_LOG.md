@@ -1,7 +1,7 @@
 # 📝 Sprint Log: #009
 
 **Stack / Layer**: `backend` / `extractor`
-**Branch**: `ai-sprint/009` · **Base**: `main` at `d0cdbb4` (`v0.8.1`)
+**Branch**: `ai-sprint/009` · **Base**: `main` at `323b3ea` (`v0.8.1`)
 **Plan**: [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) — committed at `a4a22df`, approval pending Phase 5
 
 ---
@@ -116,7 +116,7 @@ Gates emit; the Orchestrator transcribes (`config/artifact_registry.json`).
 | QA (structural) | 1 | `REJECTED` | `charter` | `manifest.py::manifest_from_journal` 54 lines against `max_lines_per_func` 50, new this sprint and undisclosed. **Scan covered three files and returned a verdict as if it had covered the sprint** |
 | QA (structural) | 2 | `REJECTED` | `charter` | `tests/test_resume.py` test function 51 lines. Scan widened to all modules and all touched tests |
 | QA (structural) | 3 | `APPROVED` | `charter` | 470 functions across 25 files, both axes of the rule. Zero sprint-introduced violations; the three remediations verified as pure extractions |
-| Tester (functional) | 1 | `RECORD` | `testifying` | 277 / 1 with zero regression against `d0cdbb4`; `recover`-without-Playwright and all four exit-code cases reproduced independently. Two coverage gaps recorded, neither bouncing a green suite |
+| Tester (functional) | 1 | `RECORD` | `testifying` | 277 / 1 with zero regression against `323b3ea`; `recover`-without-Playwright and all four exit-code cases reproduced independently. Two coverage gaps recorded, neither bouncing a green suite |
 
 **The tester verified rather than read.** It shadowed `playwright` with a module
 raising `ImportError`, confirmed the real package is installed and importable
@@ -167,7 +167,7 @@ gate round after it ran on `sonnet`. Recorded rather than left to be inferred
 from a timestamp: a gate that ran below its declared tier is a fact about the
 certification, not about the code. Each round stated that no finding it made
 required escalated-tier judgment — all reduced to AST measurement, signature
-inspection or a diff against `d0cdbb4`.
+inspection or a diff against `323b3ea`.
 
 **Three violations of one rule, and what found them.** All three were
 `max_lines_per_func`, which `ruff` cannot catch because this project arms no
@@ -182,7 +182,7 @@ function-length rule — the check lives on the gate for exactly that reason.
 **Number 2 is the one worth remembering.** It was not found by a gate. Round 1
 scanned `manifest.py`, `__main__.py` and `export_one.py`, and `writers.py` was
 not among them; the Orchestrator found it while verifying round 1's finding and
-widening the scan. `build_export` was 40 lines at `d0cdbb4` and reached 59 when
+widening the scan. `build_export` was 40 lines at `323b3ea` and reached 59 when
 `E5` added the v6 fields, so the violation had already survived a block close, a
 diff review and one gate. **A verdict over an undeclared subset is worse than no
 verdict, because it reads as if it covered everything.** Rounds 2 and 3 were

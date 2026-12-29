@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 006 — Criterio de completitud del historial
 
 **Canonical path**: `docs/sprints/006-backend-extractor/IMPLEMENTATION_PLAN.md`
-**Branch**: `ai-sprint/006` · **Base**: `main` at `a654e47`
+**Branch**: `ai-sprint/006` · **Base**: `main` at `c46b419`
 **Status**: `DRAFT` → `APPROVED` → `EXECUTING` → `CLOSED`
 
 > Autorizado en chat el 2026-08-30: `full_run` como objetivo, con `unknown_media`

@@ -11,7 +11,7 @@
 | **Strategic Goal** | P2.5 corpus fidelity + operator surface: media placeholders, Cursor entry point, README, LICENSE |
 | **Intelligence State** | No knowledge graph. `graphify` cannot start in this host (`.agents/venv_skillopt` absent) — carried since #004 |
 | **Start Time** | 2026-08-30T08:26:19Z |
-| **Base** | `main` at `ac806f5` (v0.4.0) |
+| **Base** | `main` at `1ae8ba5` (v0.4.0) |
 | **Branch** | `ai-sprint/005` |
 
 ---
@@ -49,7 +49,7 @@ such** rather than presented as a double review that did not happen.
 
 | Gate | Verdict | Class | Evidence |
 | :--- | :--- | :--- | :--- |
-| Gate-1 QA (structural) | `RECORD` | `testifying` | `ruff check .` exit `0`. No `TODO`/`FIXME`. All new functions carry full type hints, Google docstrings, ≤ 42 lines, ≤ 3 indent levels. **Finding**: `scroll_one_pass` (51), `harvest_history` (58) and `build_parser` (61) exceed `max_lines_per_func`. All three are pre-existing and untouched by this sprint (`git log -S` over `ac806f5..HEAD` returns nothing for each). Annotated, not fixed: rewriting untouched functions is outside the approved scope |
+| Gate-1 QA (structural) | `RECORD` | `testifying` | `ruff check .` exit `0`. No `TODO`/`FIXME`. All new functions carry full type hints, Google docstrings, ≤ 42 lines, ≤ 3 indent levels. **Finding**: `scroll_one_pass` (51), `harvest_history` (58) and `build_parser` (61) exceed `max_lines_per_func`. All three are pre-existing and untouched by this sprint (`git log -S` over `1ae8ba5..HEAD` returns nothing for each). Annotated, not fixed: rewriting untouched functions is outside the approved scope |
 | Gate-2 Tester (functional) | `APPROVED` | — | `.venv/bin/python -m pytest -q` → **78 passed**, 0 failed (62 before the sprint). Live verification: export exit `3`, 301 messages, `text 276 / voice 10 / image 9 / unknown 6`, no `blob:` / `data:image` / `https://` and no contact name in the written file. `pip wheel` exit `0` |
 
 `RECORD` does not increment the consecutive-rejection count and does not invoke

@@ -34,7 +34,7 @@ that makes staleness machine-detectable. The roadmap template does not carry it.
 
 ## Observed
 
-Sprint 008 closed, merged (`a2413bb`) and released as `v0.8.0`. Its close
+Sprint 008 closed, merged (`586f776`) and released as `v0.8.0`. Its close
 updated the Blueprint, the Walkthrough, the Master Ledger and both Entry Point
 anchors, and omitted the Global Roadmap.
 

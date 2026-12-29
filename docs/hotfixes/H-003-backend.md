@@ -84,7 +84,7 @@ anything.
 Branch/commit: `hotfix/H-003` → `1728519`.
 
 **Branch base is `ai-sprint/009`, not `main`, and the deviation is
-deliberate.** `main` is at `d0cdbb4` (`v0.8.1`) and contains no `--resume`: the
+deliberate.** `main` is at `323b3ea` (`v0.8.1`) and contains no `--resume`: the
 run this defect blocks can only be continued from the sprint branch, so a fix
 based on `main` would be inert for the operator who reported it. `RA-03`
 mandates the branch name, the record and the commit suffix, not the base.

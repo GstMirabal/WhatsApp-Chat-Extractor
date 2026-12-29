@@ -53,7 +53,7 @@ result on every one, at the same commit, in the same minute:
 
 | Step (from host root) | Result |
 | :--- | :--- |
-| `python3 .agents/scripts/detect_drift.py` | `0` — HEAD matches sealed close `ac6ddd9` |
+| `python3 .agents/scripts/detect_drift.py` | `0` — HEAD matches sealed close `3a1d144` |
 | `python3 .agents/scripts/session_state.py claim --tool claude-code` | `0` — resumed the host's suspended sprint, session #14 |
 | `python3 .agents/scripts/session_probe.py` | advisory findings only |
 | `python3 .agents/scripts/sync_agents_pin.py` | `0` — pin current (v4.24.0) |

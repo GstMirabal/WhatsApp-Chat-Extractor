@@ -1,7 +1,7 @@
 # Implementation Plan: Sprint 012 — backend-extractor
 
 **Canonical path**: `docs/sprints/012-backend-extractor/IMPLEMENTATION_PLAN.md` (extracted here at Phase 3)
-**Branch**: `ai-sprint/012` · **Base**: `main` at `6259d5e06119987066e097aa4ac8b8ec0d04f9e8`
+**Branch**: `ai-sprint/012` · **Base**: `main` at `cd29104a4a7c353c270fbc3dbe50d0840b6dc280`
 **Status**: `APPROVED`
 
 ---
@@ -9,7 +9,7 @@
 ## Context
 
 Sprint 011 closed and is sealed on `main` as `v0.10.0` (`git rev-parse main` →
-`6259d5e0`, tag `v0.10.0`; `python3 -m pytest -q` → 316 passed, 1 skipped;
+`cd29104a`, tag `v0.10.0`; `python3 -m pytest -q` → 316 passed, 1 skipped;
 `ruff check .` → exit 0). Product scope is complete per the delivery roadmap:
 `export-all` covers every conversation, survives a crash (`--resume`,
 `recover`), consolidates into one corpus (`consolidate`), and now bounds a
@@ -48,7 +48,7 @@ session, not carried from memory:
    file (Sprint 011 §D5) is the append-only `data/chat_index_<run_id>.ndjson`.
 4. **`docs/0_SYSTEM_OVERVIEW.md` drifted the moment its own fix landed.**
    Its header (line 4) and Released section (line 11) state `main` is at
-   `136c1e1`, sealed `v0.9.0`, "deployment pending" — this is the exact
+   `92c4614`, sealed `v0.9.0`, "deployment pending" — this is the exact
    staleness class the file's own note claims was "found and corrected
    2026-09-15," reproduced again by the same sprint's own deployment.
    `python3 .agents/scripts/docs_freshness_check.py` passes anyway (exit 0):
