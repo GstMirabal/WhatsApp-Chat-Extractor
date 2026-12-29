@@ -123,8 +123,12 @@ def resolve_timezone(page: Page) -> str:
     """
     try:
         resolved = page.evaluate(TIMEZONE_QUERY)
-    except Exception:
-        logger.exception("Could not resolve the browser timezone; recording none")
+    except Exception as exc:  # noqa: BLE001 - a diagnostic query never ends a run
+        # The class and never the message, which quotes the page (`ADR-0001`).
+        logger.error(
+            "Could not resolve the browser timezone (%s); recording none",
+            type(exc).__name__,
+        )
         return ""
     if isinstance(resolved, str) and resolved.strip():
         return resolved.strip()
@@ -167,7 +171,9 @@ def wait_until_ready(page: Page, *, timeout_ms: int = 300_000) -> str:
     try:
         page.wait_for_selector(deadline_selectors, timeout=timeout_ms)
     except Exception as exc:
-        logger.exception("WhatsApp Web did not reach ready state")
+        logger.error(
+            "WhatsApp Web did not reach ready state (%s)", type(exc).__name__
+        )
         raise TimeoutError(
             "WhatsApp Web chat list not visible within timeout; "
             "see SPIKE_NOTES.md for selector updates."

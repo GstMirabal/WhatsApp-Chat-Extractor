@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import Error as PlaywrightError
 
 from whatsapp_chat_extractor import __main__ as cli
+from whatsapp_chat_extractor import session
 
 
 def run_raising(exc: Exception, monkeypatch: pytest.MonkeyPatch) -> int:
@@ -38,3 +39,24 @@ def test_a_browser_error_is_reported_without_its_message(
 def test_any_other_exception_still_escapes(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(KeyError):
         run_raising(KeyError("bug"), monkeypatch)
+
+
+class FailingPage:
+    """A page whose every answer is an error that quotes its HTML."""
+
+    def evaluate(self, script: str) -> None:
+        raise PlaywrightError('resolved to <span title="Synthetic Name">')
+
+    def wait_for_selector(self, selector: str, timeout: int = 0) -> None:
+        self.evaluate(selector)
+
+
+def test_the_session_helpers_log_no_page_content(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Gate 2 R3."""
+    assert session.resolve_timezone(FailingPage()) == ""
+    with pytest.raises(TimeoutError):
+        session.wait_until_ready(FailingPage(), timeout_ms=1)
+    assert caplog.text.count("(Error)") == 2
+    assert "Synthetic Name" not in caplog.text
