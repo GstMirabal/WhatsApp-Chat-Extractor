@@ -48,8 +48,3 @@ docs/active_state.json
 # Claude Code plan-mode safety net (agents.md §0) — not the canonical
 # Implementation Plan location, which is docs/sprints/[ID]-.../IMPLEMENTATION_PLAN.md
 /docs/plans/
-
-
-# .agents Claude/Cursor bridge + graphify output (regenerated locally, never commit)
-/.claude/commands/
-/.cursor/commands/
