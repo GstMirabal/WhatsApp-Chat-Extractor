@@ -271,6 +271,18 @@ executed after this sprint's own gates passed, each requiring a separate
 confirmation. Recorded in `docs/PLATFORM_HARDENING.md`, not in this roadmap:
 they change the repository's public posture, not its delivery phases.
 
+### Post-seal commits (reconstructed)
+
+Reconstructed 2026-12-29 by the reconciliation protocol, from the commit bodies
+and diffs of `5d55565..c5ea125`: `fa51c9a` (bridge locks), `bc61109` and
+`794bffa` (CI action versions), `c5ea125` (public-repository actions recorded).
+None changes the package under `src/`.
+
+## Sprint 013 — P8 Debt closure
+
+Approved 2026-12-29. Closes every defect the 2026-12-29 audit found. Scope and
+status: `docs/sprints/013-backend-extractor/IMPLEMENTATION_PLAN.md`.
+
 ---
 
 ## Phase notes
