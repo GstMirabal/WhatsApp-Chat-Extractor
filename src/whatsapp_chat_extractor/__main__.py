@@ -164,6 +164,13 @@ def _add_export_all(sub: argparse._SubParsersAction) -> None:
              "again from scratch, never taken from the journal",
     )
     export_all.add_argument(
+        "--renamed", action="store_true",
+        help="With --resume: state that you renamed the contacts the run "
+             "reported as sharing a title, so their chats are exported again. "
+             "Without it the run stays incomplete, because the chat list alone "
+             "cannot show that a title was made unique",
+    )
+    export_all.add_argument(
         "--timezone", default="", metavar="IANA_ZONE",
         help="Ask the browser to render its clocks in this zone, e.g. "
              "Europe/Madrid. Each export records the zone the page actually "

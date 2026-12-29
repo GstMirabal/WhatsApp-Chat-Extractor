@@ -1,0 +1,135 @@
+"""No sequence of passes over two namesakes loses one and reports success.
+
+Gate rounds 1 and 2 each found one sequence that did (Q1, R1), so the property
+is checked over every combination of what a pass can see and suffer instead of
+over the sequences found so far.
+
+Stated subset: at most three passes, one pair of namesakes, and a pair that some
+pass before the rename saw side by side. One that never was is the lower bound
+`ADR-0008` D3 accepts.
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import json
+import os
+from pathlib import Path
+from typing import NamedTuple
+
+import pytest
+
+from whatsapp_chat_extractor import commands as cli
+from whatsapp_chat_extractor.writers import pseudonymous_chat_id
+
+RUN_ID = "20260101T000000Z"
+EVERYONE = {"first", "second", "other"}
+
+
+class Pass(NamedTuple):
+    """One `export-all` over the list."""
+
+    side_by_side: bool
+    opens: str
+    dies_after: int | None
+    says_renamed: bool
+
+
+class Dies(Exception):
+    """The session was lost."""
+
+
+def the_passes(*, renamed: bool) -> list[Pass]:
+    """Every pass possible before, or after, one namesake is renamed."""
+    # A pass cannot die after its last chat: the list holds three once the
+    # namesake is renamed and two before.
+    if renamed:
+        return [
+            Pass(False, "", death, said)
+            for death in (None, 0, 1, 2) for said in (True, False)
+        ]
+    return [
+        Pass(seen, opens, death, False)
+        for seen in (True, False) for opens in ("first", "second")
+        for death in (None, 0, 1)
+    ]
+
+
+def the_sequences() -> list[tuple[list[Pass], int, str]]:
+    """Each sequence, the position of the rename in it, and who was renamed."""
+    found = []
+    for before, who in itertools.product((1, 2, 3), ("first", "second")):
+        steps = [the_passes(renamed=n >= before) for n in range(3)]
+        if before == 3 and who == "second":
+            continue
+        found += [(list(passes), before, who) for passes in itertools.product(*steps)]
+    return found
+
+
+def run_pass(
+    step: Pass, *, renamed: str, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> int:
+    """Drive the real command over a list where ``renamed`` is now "Ana B"."""
+    people = {"Ana": step.opens, "Caro": "other"}
+    if renamed:
+        kept = "second" if renamed == "first" else "first"
+        people = {"Ana B": renamed, "Ana": kept, "Caro": "other"}
+    by_id = {pseudonymous_chat_id(title): who for title, who in people.items()}
+    enumerated = {
+        "refs": [{"chat_id": c, "index": i} for i, c in enumerate(by_id)],
+        "enumeration": "converged", "sweeps": 3,
+        "duplicate_chat_ids": [pseudonymous_chat_id("Ana")] if step.side_by_side else [],
+    }
+    opened: list[str] = []
+
+    def opener(page: object, ref: dict, **kw: object) -> str:
+        if len(opened) == step.dies_after:
+            raise Dies
+        opened.append(ref["chat_id"])
+        return by_id[ref["chat_id"]]
+
+    monkeypatch.setattr(cli, "sweep_until_stable", lambda page, **kw: enumerated)
+    monkeypatch.setattr(cli, "open_chat_by_digest", opener)
+    args = argparse.Namespace(
+        settle_ms=0, limit=0, data_dir=data_dir, resume=RUN_ID, write_index=False,
+        renamed=step.says_renamed, run_id=RUN_ID,
+    )
+    try:
+        return cli.cmd_export_all(args)
+    except Dies:
+        return cli.cmd_recover(args)
+
+
+def test_no_sequence_of_passes_hides_a_missing_namesake(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(os, "fsync", lambda fd: None)
+    monkeypatch.setattr(
+        cli, "_export_all_session",
+        lambda args, journal: cli._export_every_chat(object(), args, journal=journal),
+    )
+    monkeypatch.setattr(
+        cli, "_export_open_chat",
+        lambda page, who, args: ({"completeness": "unproven", "messages": [1]}, Path(who)),
+    )
+    lost, whole = [], 0
+    for number, (passes, before, who) in enumerate(the_sequences()):
+        if not any(step.side_by_side for step in passes[:before]):
+            continue
+        data_dir, seen = tmp_path / str(number), False
+        for position, step in enumerate(passes):
+            code = run_pass(
+                step, renamed=who if position >= before else "",
+                data_dir=data_dir, monkeypatch=monkeypatch,
+            )
+            seen = seen or step.side_by_side
+            if code != 0 or not seen:
+                continue
+            whole += 1
+            [manifest] = data_dir.glob("run_manifest_*.json")
+            chats = json.loads(manifest.read_text(encoding="utf-8"))["chats"]
+            if {chat["file"] for chat in chats} != EVERYONE:
+                lost.append((position, passes, before, who))
+    assert lost == []
+    assert whole > 0, "no sequence ever succeeded, so nothing was checked"

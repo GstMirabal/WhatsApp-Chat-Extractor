@@ -49,7 +49,7 @@ def an_args(**overrides: object) -> argparse.Namespace:
     defaults = {
         "settle_ms": 0, "limit": 0, "data_dir": Path("data"),
         "max_passes": 10, "stall_threshold": 3, "load_wait_ms": 0,
-        "resume": "", "write_index": False,
+        "resume": "", "write_index": False, "renamed": False,
     }
     defaults.update(overrides)
     return argparse.Namespace(**defaults)
@@ -292,7 +292,8 @@ def test_a_shared_title_reaches_the_manifest_and_the_exit_code(
 
 
 def resume_over(
-    names: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    names: list[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    *, renamed: bool = False,
 ) -> int:
     """One pass over a chat list showing ``names``, repeats included."""
     shared = {pseudonymous_chat_id(name) for name in names if names.count(name) > 1}
@@ -303,7 +304,9 @@ def resume_over(
             "sweeps": 3, "duplicate_chat_ids": sorted(shared),
         },
     )
-    return cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path))
+    return cli.cmd_export_all(
+        an_args(resume=RUN_ID, data_dir=tmp_path, renamed=renamed)
+    )
 
 
 def test_renaming_a_namesake_and_resuming_exports_both(
@@ -313,7 +316,8 @@ def test_renaming_a_namesake_and_resuming_exports_both(
     the conversation that kept the title was skipped and the run exited 0."""
     resume_over(["Ana", "Ana", "Caro"], tmp_path, monkeypatch)
     browserless_run.clear()
-    assert resume_over(["Beto", "Ana", "Caro"], tmp_path, monkeypatch) == 0
+    renamed = resume_over(["Beto", "Ana", "Caro"], tmp_path, monkeypatch, renamed=True)
+    assert renamed == 0
     assert browserless_run == [pseudonymous_chat_id("Beto"), pseudonymous_chat_id("Ana")]
     browserless_run.clear()
     assert resume_over(["Beto", "Ana", "Caro"], tmp_path, monkeypatch) == 0
@@ -329,6 +333,7 @@ def test_a_run_that_dies_after_a_rename_is_not_whole(tmp_path: Path) -> None:
             write_header(
                 handle, run_id=RUN_ID, started_at=now(), chats_enumerated=count,
                 enumeration="converged", sweeps=3, duplicate_chat_ids=shared,
+                renamed=not shared,
             )
             append_outcome(handle, exported(
                 pseudonymous_chat_id(done), index=0, message_count=1,

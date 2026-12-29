@@ -98,6 +98,7 @@ class RunJournal(NamedTuple):
     # during the walk is written durably the moment it is discovered (`§D5`)
     # instead of collected for a batched write at the end.
     chat_index_handle: TextIO | None = None
+    renamed: bool = False
 
 
 def mint_run_id() -> str:
@@ -364,7 +365,10 @@ def _record_header(journal: RunJournal | None, enumerated: dict) -> None:
         enumeration=enumerated["enumeration"],
         sweeps=enumerated["sweeps"],
         duplicate_chat_ids=enumerated.get("duplicate_chat_ids", ()),
+        renamed=journal.renamed,
     )
+    # Said now as well as at the end, which a run that dies never reaches.
+    _warn_on_shared_titles(len(enumerated.get("duplicate_chat_ids", ())))
 
 
 def _record_outcome(journal: RunJournal | None, outcome: dict) -> None:
@@ -629,18 +633,27 @@ def _run_exit_code(manifest: dict) -> int:
     return 0
 
 
+def _warn_on_shared_titles(count: int) -> None:
+    """Tell the operator how to reach the conversations a shared title hides.
+
+    Args:
+        count: How many titles more than one conversation carries.
+    """
+    if count:
+        logger.error(
+            "%s title(s) belong to more than one conversation, and only one of "
+            "each can be exported. Rename the contacts so every title is unique, "
+            "then resume this run with --resume RUN_ID --renamed. Without "
+            "--renamed the run stays incomplete.", count,
+        )
+
+
 def _warn_on_partial_enumeration(enumerated: dict) -> None:
     """Say plainly when a run was not a whole-account export.
 
     Args:
         enumerated: The `sweep_until_stable` result.
     """
-    if enumerated.get("duplicate_chat_ids"):
-        logger.error(
-            "%s title(s) belong to more than one conversation, and only one of "
-            "each was exported. Rename the contacts so every title is unique, "
-            "then resume this run.", len(enumerated["duplicate_chat_ids"]),
-        )
     if enumerated["enumeration"] == ENUMERATION_CONVERGED:
         return
     logger.error(
@@ -666,8 +679,12 @@ def cmd_export_all(args: argparse.Namespace) -> int:
     Returns:
         int: ``0`` when the enumeration converged and every enumerated
             conversation is accounted for and whole, ``3`` otherwise. The manifest and the
-            journal carry the detail either way.
+            journal carry the detail either way. ``2`` for ``--renamed`` without
+            ``--resume``, which has no earlier pass to speak of.
     """
+    if args.renamed and not args.resume:
+        logger.error("--renamed only means something together with --resume RUN_ID")
+        return 2
     run_id = args.resume or mint_run_id()
     path = journal_path(run_id, args.data_dir)
     resumed = frozenset(exported_chat_ids(path)) if args.resume else frozenset()
@@ -681,11 +698,14 @@ def cmd_export_all(args: argparse.Namespace) -> int:
             stack.enter_context(open_chat_index_journal(run_id, data_dir=args.data_dir))
             if args.write_index else None
         )
-        journal = RunJournal(handle, run_id, now(), resumed, chat_index_handle)
+        journal = RunJournal(
+            handle, run_id, now(), resumed, chat_index_handle, args.renamed
+        )
         _, enumerated, _ = _export_all_session(args, journal)
 
     manifest = _manifest_from_journal_file(path, enumerated["refs"])
     print(write_manifest(manifest, data_dir=args.data_dir, run_id=run_id))
+    _warn_on_shared_titles(manifest["duplicate_titles"])
     _warn_on_partial_enumeration(enumerated)
     return _run_exit_code(manifest)
 
@@ -703,6 +723,7 @@ def cmd_recover(args: argparse.Namespace) -> int:
     path = journal_path(args.run_id, args.data_dir)
     manifest = _manifest_from_journal_file(path, [])
     print(write_manifest(manifest, data_dir=args.data_dir, run_id=args.run_id))
+    _warn_on_shared_titles(manifest["duplicate_titles"])
     unrecorded = manifest["chats_enumerated"] - len(manifest["chats"])
     if unrecorded > 0:
         logger.warning(

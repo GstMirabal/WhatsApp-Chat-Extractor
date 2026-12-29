@@ -66,6 +66,7 @@ class JournalHeader(TypedDict):
     enumeration: str
     sweeps: int
     duplicate_chat_ids: list[str]
+    renamed: bool
 
 
 def journal_path(run_id: str, data_dir: Path | None = None) -> Path:
@@ -170,6 +171,7 @@ def write_header(
     enumeration: str,
     sweeps: int,
     duplicate_chat_ids: Iterable[str] = (),
+    renamed: bool = False,
 ) -> None:
     """Record what the enumeration found, before the first conversation opens.
 
@@ -187,6 +189,8 @@ def write_header(
             `truncated`.
         sweeps: How many full sweeps ran.
         duplicate_chat_ids: Digests that two conversations were seen to share.
+        renamed: Whether the operator states that every title an earlier pass
+            saw shared has been made unique since.
 
     Raises:
         OSError: If the write or the sync fails.
@@ -200,6 +204,7 @@ def write_header(
         "enumeration": enumeration,
         "sweeps": sweeps,
         "duplicate_chat_ids": list(duplicate_chat_ids),
+        "renamed": renamed,
     }
     _append_record(handle, dict(header))
 
@@ -288,7 +293,7 @@ def read_journal(path: Path) -> tuple[JournalHeader | None, list[ChatOutcome]]:
 def _drop_former_namesakes(
     outcomes: list[ChatOutcome], previous: JournalHeader | None, latest: JournalHeader
 ) -> list[ChatOutcome]:
-    """Forget what was recorded for a title that is no longer shared.
+    """Forget what was recorded for a title the operator has made unique.
 
     While two conversations share a title they share a digest, and its outcome
     may belong to either. Once the operator renames one, the digest names a
@@ -296,6 +301,9 @@ def _drop_former_namesakes(
     keeping it would skip a conversation that was never exported. While the
     title is still shared the outcome is kept, because one namesake is better
     than none and the run is reported incomplete anyway.
+
+    Only the operator's word says a title was made unique. A pass that did not
+    see the two side by side proves nothing: they drift apart in the list.
 
     Args:
         outcomes: Outcomes recorded before ``latest``.
@@ -305,14 +313,14 @@ def _drop_former_namesakes(
     Returns:
         list[ChatOutcome]: ``outcomes`` without the ambiguous ones.
     """
-    if previous is None:
+    if previous is None or not latest.get("renamed"):
         return outcomes
     resolved = _shared_ids(previous) - _shared_ids(latest)
     return [outcome for outcome in outcomes if outcome["chat_id"] not in resolved]
 
 
 def _shared_ids(header: JournalHeader | None) -> set[str]:
-    """Digests two conversations shared in the pass ``header`` opened.
+    """Digests two conversations share, as far as ``header`` knows.
 
     Args:
         header: A journal header. One written before Sprint 013 has no such key.
@@ -337,11 +345,19 @@ def _merge_headers(
         latest: The header just read.
 
     Returns:
-        JournalHeader: ``latest`` with the ``started_at`` of ``first``.
+        JournalHeader: ``latest`` with the ``started_at`` of ``first``, and the
+            titles ``first`` knew to be shared unless ``latest`` says they were
+            renamed.
     """
     if first is None:
         return latest
-    return {**latest, "started_at": first["started_at"]}
+    shared = _shared_ids(latest)
+    if not latest.get("renamed"):
+        shared |= _shared_ids(first)
+    return {
+        **latest, "started_at": first["started_at"],
+        "duplicate_chat_ids": sorted(shared),
+    }
 
 
 def _reject_or_warn(path: Path, number: int, total: int) -> None:
@@ -386,7 +402,7 @@ def exported_chat_ids(path: Path) -> set[str]:
     Only an `exported` conversation that was not `truncated` counts. A `failed`
     one is retried because nothing was written for it, a `skipped` one was never
     attempted at all, a `truncated` one is known to be cut short, and one whose
-    title was shared in the last pass may be another conversation's by now.
+    title is shared may be another conversation's by now.
 
     Args:
         path: Journal file, from :func:`journal_path`.
