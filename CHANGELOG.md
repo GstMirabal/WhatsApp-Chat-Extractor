@@ -32,7 +32,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 - A resumed run is judged by its latest enumeration (`beb2425`).
 - `--resume` with `--limit` no longer marks an exported chat as skipped (`fdfd3db`).
 - Group members' messages are no longer attributed to the operator (`eaee800`).
-- Conversations sharing a title are reported (`485929d`).
+- Conversations sharing a title are reported (`485929d`, `950355d`), and both are
+  exported once one is renamed and the run resumed (`b98918b`).
+- A truncated retry never replaces a longer export (`b09f768`).
+- `consolidate` refuses a missing manifest without a traceback and warns when the
+  run was incomplete (`aadf4ac`).
 - A conversation that moved in the list is looked for at its head (`ac9ff17`).
 
 ### Security
@@ -41,7 +45,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
   `c32bdfa`, `cc1b0f6`). It is still in the git history: see
   `docs/PLATFORM_HARDENING.md`.
 - New files under `data/` are readable only by their owner, and exports are
-  renamed into place so a crash leaves no partial file (`731c9e0`).
+  renamed into place so a crash leaves no partial file (`731c9e0`). `login` creates `data/`
+  and the browser profile owner-only too (`1b74ee8`).
+- A lost browser is reported without the page content Playwright quotes (`597c929`).
 
 ## [0.11.0] - 2026-09-16
 
