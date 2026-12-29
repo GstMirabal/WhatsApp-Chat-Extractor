@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
 ### Changed
 
 - `fa51c9a`: refresh the bridge locks to the `v0.11.0` tip (reconciled in `#013`).
