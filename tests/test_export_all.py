@@ -239,20 +239,11 @@ def test_cmd_export_all_returns_exit_incomplete_when_enumeration_did_not_converg
     assert cli._run_exit_code(manifest) == cli.EXIT_INCOMPLETE
 
 
-def test_a_truncated_chats_harvest_does_not_alone_cause_exit_incomplete() -> None:
-    """Pins current behavior, does not endorse it. `_export_one_ref`
-    (`commands.py:288-292`) always records `exported(...)` when the harvest
-    does not raise, regardless of `harvest["completeness"]` — a `truncated`
-    harvest is not `OUTCOME_FAILED`. `_run_exit_code` never reads per-chat
-    `completeness` at all, only `enumeration`, `counts[OUTCOME_FAILED]` and
-    the chat/enumerated count. So a run where enumeration converged, nothing
-    raised, and every enumerated chat has a journal line returns 0 even if
-    one of those chats never reached the end of its own conversation - the
-    `completeness` tally lives in `counts["truncated"]` (`manifest.py:183`),
-    readable from the manifest, but not reflected in the exit code the way
-    `export-one`'s own exit 3 reflects it for a single chat. Named as a
-    carried finding, not fixed here: `docs/active_state.json`
-    `acknowledged_gaps.exit_code_ignores_per_chat_truncation`.
+def test_a_truncated_chat_alone_makes_the_run_incomplete() -> None:
+    """Inverts what Sprint 012 pinned without endorsing (Sprint 013 F4).
+
+    A conversation known to be cut short left the run at exit 0, while
+    `export-one` answered 3 for the same conversation.
     """
     manifest = {
         "enumeration": cli.ENUMERATION_CONVERGED,
@@ -260,7 +251,7 @@ def test_a_truncated_chats_harvest_does_not_alone_cause_exit_incomplete() -> Non
         "chats": [{"outcome": OUTCOME_EXPORTED, "completeness": "truncated"}],
         "chats_enumerated": 1,
     }
-    assert cli._run_exit_code(manifest) == 0
+    assert cli._run_exit_code(manifest) == cli.EXIT_INCOMPLETE
 
 
 def test_cmd_export_all_returns_exit_incomplete_when_a_chat_failed() -> None:

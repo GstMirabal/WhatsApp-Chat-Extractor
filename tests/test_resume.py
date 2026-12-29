@@ -216,3 +216,48 @@ def test_resume_retries_a_failed_chat_and_the_manifest_counts_it_once_as_exporte
     assert beto_entries[0]["outcome"] == "exported"
     assert manifest["counts"]["failed"] == 0
     assert exit_code == 0
+
+
+def write_truncated_pass(tmp_path: Path) -> None:
+    """A finished pass over `TITLES` in which the first chat was cut short."""
+    with open_journal(RUN_ID, data_dir=tmp_path) as handle:
+        write_header(
+            handle, run_id=RUN_ID, started_at=now(),
+            chats_enumerated=len(TITLES), enumeration="converged", sweeps=3,
+        )
+        for index, title in enumerate(TITLES):
+            append_outcome(handle, exported(
+                pseudonymous_chat_id(title), index=index, message_count=1,
+                completeness="unproven" if index else "truncated",
+                file=f"first_{index}.json",
+            ))
+
+
+def the_manifest(tmp_path: Path) -> dict:
+    [path] = tmp_path.glob("run_manifest_*.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def test_resume_retries_only_the_truncated_chat(
+    tmp_path: Path, browserless_run: list[str]
+) -> None:
+    """Sprint 013 F4: the run now reports 3, so a resume must be able to fix it."""
+    write_truncated_pass(tmp_path)
+    assert cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path)) == 0
+    assert browserless_run == [pseudonymous_chat_id("Ana")]
+    assert the_manifest(tmp_path)["counts"]["truncated"] == 0
+
+
+def test_a_failed_retry_keeps_the_truncated_export(
+    tmp_path: Path, browserless_run: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_truncated_pass(tmp_path)
+
+    def not_found(page: object, ref: dict, **kw: object) -> str:
+        raise LookupError("was not found in the chat list")
+
+    monkeypatch.setattr(cli, "open_chat_by_digest", not_found)
+    assert cli.cmd_export_all(an_args(resume=RUN_ID, data_dir=tmp_path)) == 3
+    manifest = the_manifest(tmp_path)
+    assert manifest["chats"][0]["file"] == "first_0.json"
+    assert manifest["counts"]["exported"] == 3

@@ -335,14 +335,15 @@ def _as_outcome(record: dict[str, Any]) -> ChatOutcome:
 def exported_chat_ids(path: Path) -> set[str]:
     """Which conversations a previous run finished, so a resume can skip them.
 
-    Only `exported` counts. A `failed` conversation is retried because nothing
-    was written for it, and a `skipped` one was never attempted at all.
+    Only an `exported` conversation that was not `truncated` counts. A `failed`
+    one is retried because nothing was written for it, a `skipped` one was never
+    attempted at all, and a `truncated` one is known to be cut short.
 
     Args:
         path: Journal file, from :func:`journal_path`.
 
     Returns:
-        set[str]: Pseudonymous ids already exported. Empty when the journal is
+        set[str]: Pseudonymous ids that need no new attempt. Empty when the journal is
             absent, which makes a resume against a missing journal a full run
             rather than an error.
 
@@ -351,5 +352,7 @@ def exported_chat_ids(path: Path) -> set[str]:
     """
     _, outcomes = read_journal(path)
     return {
-        outcome["chat_id"] for outcome in outcomes if outcome["outcome"] == "exported"
+        outcome["chat_id"]
+        for outcome in outcomes
+        if outcome["outcome"] == "exported" and outcome["completeness"] != "truncated"
     }

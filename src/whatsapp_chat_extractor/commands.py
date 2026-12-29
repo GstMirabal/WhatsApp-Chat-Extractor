@@ -51,6 +51,7 @@ from whatsapp_chat_extractor.journal import (
     write_header,
 )
 from whatsapp_chat_extractor.manifest import (
+    OUTCOME_EXPORTED,
     OUTCOME_FAILED,
     append_chat_index_entry,
     exported,
@@ -516,13 +517,17 @@ def _export_all_session(args: argparse.Namespace, journal: RunJournal) -> tuple:
 
 
 def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
-    """The last outcome recorded for each conversation, in first-seen order.
+    """The outcome that stands for each conversation, in first-seen order.
 
     A journal is append-only and a resumed run appends to the journal of the
     run it resumes, so one conversation can hold a `failed` line from the first
     attempt and an `exported` line from the retry. Both are true of the run's
     history; only the last is true of its result, and counting both would report
     one conversation as failed and exported at the same time.
+
+    One exception: an export is replaced only by another export. A `truncated`
+    conversation is retried on resume, and when that retry fails its first file
+    is still on disk and still the best there is.
 
     Args:
         outcomes: Every outcome the journal holds, in write order.
@@ -532,6 +537,13 @@ def _latest_per_chat(outcomes: list[dict]) -> list[dict]:
     """
     latest: dict[str, dict] = {}
     for outcome in outcomes:
+        standing = latest.get(outcome["chat_id"])
+        if (
+            standing is not None
+            and standing["outcome"] == OUTCOME_EXPORTED
+            and outcome["outcome"] != OUTCOME_EXPORTED
+        ):
+            continue
         latest[outcome["chat_id"]] = outcome
     return list(latest.values())
 
@@ -574,14 +586,16 @@ def _run_exit_code(manifest: dict) -> int:
         manifest: A ``RunManifest``.
 
     Returns:
-        int: ``0`` only when the enumeration converged, nothing failed, and
-            every enumerated conversation has an entry. ``3`` otherwise — a run
+        int: ``0`` only when the enumeration converged, nothing failed, no
+            conversation was cut short (`ADR-0008`), and every enumerated conversation has an entry. ``3`` otherwise — a run
             that recorded fewer conversations than it enumerated stopped early,
             and reporting success for it is what the journal exists to prevent.
     """
     if manifest["enumeration"] != ENUMERATION_CONVERGED:
         return EXIT_INCOMPLETE
     if manifest["counts"][OUTCOME_FAILED]:
+        return EXIT_INCOMPLETE
+    if manifest["counts"].get(COMPLETENESS_TRUNCATED):
         return EXIT_INCOMPLETE
     if len(manifest["chats"]) < manifest["chats_enumerated"]:
         return EXIT_INCOMPLETE
@@ -618,7 +632,7 @@ def cmd_export_all(args: argparse.Namespace) -> int:
 
     Returns:
         int: ``0`` when the enumeration converged and every enumerated
-            conversation is accounted for, ``3`` otherwise. The manifest and the
+            conversation is accounted for and whole, ``3`` otherwise. The manifest and the
             journal carry the detail either way.
     """
     run_id = args.resume or mint_run_id()
